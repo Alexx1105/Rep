@@ -16,6 +16,7 @@ enum CombinedDataSource: Identifiable {
     case repMobileTranscription(RepMobileTranscription)
     case obsidianPageTitle(ObsidianPageTitle)
     case googlePageTitle(GooglePageTitle)
+    case mcpNotes(McpNotes)
 
     
     var id: String {            //TODO: add support for anthropic, and other data sources
@@ -32,6 +33,8 @@ enum CombinedDataSource: Identifiable {
             return "obsidianPageTitle-\(page.pageID)"
         case .googlePageTitle(let page):
             return "googlePageTitle-\(page.pageID)"
+        case .mcpNotes(let notes):
+            return "mcpNotes-\(notes.pageID)"
         }
     }
 }

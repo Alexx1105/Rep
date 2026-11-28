@@ -93,7 +93,7 @@ struct RepApp: App {
                                                                    AuthToken.self, SyncUserContentPage.self, NotionPageMetaData.self,
                                                                    DeletedPage.self, OpenAIChat.self, OpenAIMeta.self, RepDesktopTranscription.self,
                                                                    RepMobileTranscription.self, ObsidianPageTitle.self, ObsidianPageContent.self,
-                                                                   GooglePageTitle.self, GooglePageContent.self)
+                                                                   GooglePageTitle.self, GooglePageContent.self, McpNotes.self)
     }
     
     @AppStorage("appearence.toggle") private var toggleEnabled = false
@@ -157,7 +157,7 @@ struct RepApp: App {
             .task(id: isUserAuthed) {
                 guard isUserAuthed else { return }
                 do {
-                    try await McpClientManager().supabaseRealtimeListener()
+                    try await McpClientManager().supabaseRealtimeListener(context: AppCentralContainer.shared.mainContext)
                    
                 } catch {
                     print("MCP realtime listener failed:", ErrorDesc.callsiteError, error)
@@ -246,6 +246,7 @@ private struct NotesSettingsDestination: View {
     @Query private var mobileNotes: [RepMobileTranscription]
     @Query private var obisidanPages: [ObsidianPageTitle]
     @Query private var googlePages: [GooglePageTitle]
+    @Query private var mcpNotes: [McpNotes]
     @Environment(\.dismiss) private var dismiss
     
     private var matchingSources: [CombinedDataSource] {
@@ -255,6 +256,7 @@ private struct NotesSettingsDestination: View {
         + mobileNotes.filter { $0.userId == pageID }.map { .repMobileTranscription($0) }
         + obisidanPages.filter { $0.pageID == pageID }.map { .obsidianPageTitle($0) }
         + googlePages.filter { $0.pageID == pageID }.map { .googlePageTitle($0) }
+        + mcpNotes.filter { $0.pageID == pageID }.map { .mcpNotes($0) }
     }
     
     var body: some View {

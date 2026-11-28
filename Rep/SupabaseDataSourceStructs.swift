@@ -81,6 +81,22 @@ public struct PushToSupabaseGoogleDocs: Encodable {
     }
 }
 
+public struct PushToSupabaseMcpNotes: Encodable {
+    let token: String
+    let pageID: String
+    let title: String
+    let content: String
+    let contentHash: String
+
+    enum CodingKeys: String, CodingKey {
+        case token = "token"
+        case pageID = "page_id"
+        case title = "page_title"
+        case content = "page_data"
+        case contentHash = "content_hash"
+    }
+}
+
 
 struct PushTokenUpdate: Encodable {
     let token: String

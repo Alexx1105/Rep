@@ -17,6 +17,7 @@ struct MainMenuTab: View {
     let repMobileAudioTitle: RepMobileTranscription?
     var obsidianPageTitle: ObsidianPageTitle? = nil
     var googlePageTitle: GooglePageTitle? = nil
+    var mcpNotes: McpNotes? = nil
     let dataSource: CombinedDataSource
     
     
@@ -30,7 +31,7 @@ struct MainMenuTab: View {
                         .foregroundStyle(Color.white)
                         .opacity(0.5)
                     
-                    NavigationLink(destination: DynamicRepControlsView(pageID: userPageTitle?.pageID ?? obsidianPageTitle?.pageID ?? googlePageTitle?.pageID ?? openaiChatTitle?.openaiId ?? repDesktopAudioTitle?.userId ?? repMobileAudioTitle?.userId ?? "", dataSource: dataSource)) {
+                    NavigationLink(destination: DynamicRepControlsView(pageID: userPageTitle?.pageID ?? obsidianPageTitle?.pageID ?? googlePageTitle?.pageID ?? openaiChatTitle?.openaiId ?? repDesktopAudioTitle?.userId ?? repMobileAudioTitle?.userId ?? mcpNotes?.pageID ?? "", dataSource: dataSource)) {
                         Label("Live activities", systemImage: "clock.badge")
                     }
                     
@@ -73,6 +74,22 @@ struct MainMenuTab: View {
                         Spacer()
                     }
                     
+                    if let mcpNotes {
+                        Image("mcpLogo")
+                            .resizable()
+                            .scaledToFit()
+                            .foregroundStyle(Color.mmDark)
+                            .frame(width: 25, height: 25)
+                            .opacity(textOpacity)
+
+                        Text(mcpNotes.title ?? mcpNotes.content)
+                            .fontWeight(.medium)
+                            .foregroundStyle(Color.mmDark)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        Spacer()
+                    }
+
                     if userPageTitle?.text != nil {
                         Image("notionLogo")
                             .resizable()

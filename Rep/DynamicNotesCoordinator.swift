@@ -37,6 +37,8 @@ public final class DynamicNotesCoordinator: ObservableObject {
             return desktopTranscription.userId
         case .repMobileTranscription(let mobileTranscription):
             return mobileTranscription.userId
+        case .mcpNotes(let notes):
+            return notes.pageID
         }
     }
     
@@ -55,6 +57,8 @@ public final class DynamicNotesCoordinator: ObservableObject {
             return String(desktopAudio.fullNotes.prefix(30))
         case .repMobileTranscription(let mobileAudio):
             return String(mobileAudio.fullNotes.prefix(30))
+        case .mcpNotes(let notes):
+            return notes.title ?? String(notes.content.prefix(30))
         }
     }
     

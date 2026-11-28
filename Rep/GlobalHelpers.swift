@@ -99,3 +99,31 @@ public final class RunSignOutFlow {
         
     }
 }
+
+
+final class McpNotesUpsert {
+    static func retryUpsert(pageID: String, title: String, content: String) {
+        if !content.isEmpty && !pageID.isEmpty {
+            let notesTitle: String = title.isEmpty ? String(content.prefix(30)) : title
+
+            Task {
+                while !Task.isCancelled {
+                    do {
+                        try await SupabaseClientManager.shared.upsertMcpNotes(pageID: pageID, title: notesTitle, content: content)
+                        break
+
+                    } catch is CancellationError {
+                        return
+                    } catch {
+                        print("failed to upsert MCP notes", SupabaseError.upsertError, error)
+                        do {
+                            try await Task.sleep(for: .milliseconds(300))
+                        } catch {
+                            return
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -141,6 +141,22 @@ struct ImportedNotes: View {
                             }
                         }
                         
+                    case .mcpNotes(let notes):
+                        if !notes.content.isEmpty {
+                            Text(notes.title ?? notes.content)
+                                .fontWeight(.semibold)
+                                .truncationMode(.middle)
+                                .lineLimit(1)
+
+                            Image("mcpLogo")
+                                .resizable()
+                                .scaledToFit()
+                                .foregroundStyle(Color.mmDark)
+                                .frame(width: 25, height: 25)
+                                .padding(.trailing)
+                                .opacity(textOpacity)
+                        }
+
                     case .repDesktopTranscription(let desktopNotes):
                         if !desktopNotes.fullNotes.isEmpty {
                             
@@ -263,6 +279,21 @@ struct ImportedNotes: View {
                         } else {
                             ScrollView {
                                 AINotesContentView(text: chatText)
+                                    .padding(.horizontal, 16)
+                                Spacer().frame(height: 30)
+                            }
+                        }
+                    case .mcpNotes(let notes):
+                        let noteText = notes.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if noteText.isEmpty {
+                            VStack(spacing: -10) {
+                                ForEach(0..<13) { _ in
+                                    SkeletonLoader()
+                                }
+                            }
+                        } else {
+                            ScrollView {
+                                AINotesContentView(text: noteText)
                                     .padding(.horizontal, 16)
                                 Spacer().frame(height: 30)
                             }

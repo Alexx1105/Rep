@@ -7,7 +7,6 @@
 import Foundation
 
 
-
 struct RepGptNotesPayload: Decodable {
     let source: String
     let title: String?

@@ -186,6 +186,18 @@ struct DynamicRepControlsView: View {
                                 .frame(height: 25)
                                 .glassEffect(.regular))
                         
+                    case .mcpNotes(let notes):
+                        Text(notes.title ?? notes.content)
+                            .font(.system(size: 14))
+                            .fontWeight(.regular)
+                            .truncationMode(.tail)
+                            .lineLimit(1)
+                            .padding()
+
+                            .background(Capsule()
+                                .frame(height: 25)
+                                .glassEffect(.regular))
+
                     case .repDesktopTranscription(let desktopTranscriptionNotes):
                         Text(desktopTranscriptionNotes.fullNotes)
                             .font(.system(size: 14))

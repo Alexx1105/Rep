@@ -118,6 +118,30 @@ struct MainMenuDataSourceList: View {         ///conditionally renders the list 
                 }.allowsHitTesting(!tabSlideOver)
             }
             
+        case .mcpNotes(let mcpNotes):
+            if tabSlideOver {
+                Button {
+                    print("ALL PAGE IDs: \(deleteMultipleTabs)")
+                    if deleteMultipleTabs.contains(mcpNotes.pageID) {
+                        deleteMultipleTabs.remove(mcpNotes.pageID)
+                    } else {
+                        deleteMultipleTabs.insert(mcpNotes.pageID)
+                    }
+
+                } label: {
+                    TabSelectionCircle(selectedTab: deleteMultipleTabs.contains(mcpNotes.pageID))
+                }
+            }
+
+            if !mcpNotes.content.isEmpty {
+                NavigationLink {
+                    ImportedNotes(pageID: mcpNotes.pageID, titleSource: title)
+                        .navigationBarBackButtonHidden(true)
+                } label: {
+                    MainMenuTab(userPageTitle: nil, openaiChatTitle: nil, repDesktopAudioTitle: nil, repMobileAudioTitle: nil, mcpNotes: mcpNotes, dataSource: title)
+                }.allowsHitTesting(!tabSlideOver)
+            }
+
         case .repDesktopTranscription(let desktopAudioTitle):
             if tabSlideOver {
                 Button {

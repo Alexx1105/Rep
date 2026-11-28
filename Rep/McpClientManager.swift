@@ -7,11 +7,11 @@
    and recieving notes from rep mcp client */
 import Foundation
 import Supabase
-
+import SwiftData
 
 
 class McpClientManager {
-    func supabaseRealtimeListener() async throws {
+    func supabaseRealtimeListener(context: ModelContext) async throws {
         let session: Session = try await supabaseDBClient.auth.session
         let userID: String = session.user.id.uuidString.lowercased()
         let realtimeChannel: RealtimeChannelV2 = supabaseDBClient.channel("user:\(userID)") { config in
@@ -20,11 +20,11 @@ class McpClientManager {
         let broadcast = realtimeChannel.broadcastStream(event: "rep-gpt-notes")
         
         try await realtimeChannel.subscribeWithError()
-        try await decodeServerPayload(broadcast: broadcast)
+        try await decodeServerPayload(broadcast: broadcast, userID: userID, context: context)
     }
     
     
-    func decodeServerPayload(broadcast: AsyncStream<[String: AnyJSON]>) async throws {
+    func decodeServerPayload(broadcast: AsyncStream<[String: AnyJSON]>, userID: String, context: ModelContext) async throws {
         for await notes in broadcast {
             guard let payload: AnyJSON = notes["payload"] else { continue }
             
@@ -35,7 +35,17 @@ class McpClientManager {
                 let decodeNotes = try decoder.decode(RepGptNotesPayload.self, from: encoder)
                 let mcpNotesTitle: String = decodeNotes.title ?? ""
                 let mcpNotesContent: String = decodeNotes.content
-                print("NOTES TITLE: \(mcpNotesTitle) | NOTES CONTENT: \(mcpNotesContent)")
+                
+                do {
+                    let mcpContent = McpNotes(pageID: UUID().uuidString, title: decodeNotes.title, content: mcpNotesContent)
+                    context.insert(mcpContent)
+                    try context.save()
+
+                    McpNotesUpsert.retryUpsert(pageID: mcpContent.pageID, title: mcpNotesTitle, content: mcpNotesContent)
+                    
+                } catch {
+                    print("failed to cache content locally", ErrorDesc.persistenceError, error)
+                }
                 
             } catch {
                 print("print failed to decode", ErrorDesc.decodeError, error)

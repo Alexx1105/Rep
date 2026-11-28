@@ -199,4 +199,17 @@ public final class SupabaseClientManager: ObservableObject {
     func updateRepeatNotesStatus(repeatEnabled: Bool, pageID: String) async throws {
         _ = try await supabaseDBClient.from("push_tokens_dev").update(["repeat_enabled": repeatEnabled]).eq("page_id", value: pageID).execute()
     }
+    
+    
+    func upsertMcpNotes(pageID: String, title: String, content: String) async throws {
+        guard !pageID.isEmpty && !title.isEmpty && !content.isEmpty else { throw ErrorDesc.nilValue }
+
+        let token: String = await PushTokenManager.generatePushToken()
+        let hash: Data = Data(content.utf8)
+        let hashed = SHA256.hash(data: hash).map { String(format: "%02x", $0) }.joined()
+
+        let schema: PushToSupabaseMcpNotes = PushToSupabaseMcpNotes(token: token, pageID: pageID, title: title, content: content, contentHash: hashed)
+        let send = try await supabaseDBClient.from("push_tokens_dev").upsert([schema], onConflict: "page_id, content_hash").select("token, page_id, page_data, page_title").execute()
+        await PushTokenManager.cacheInitialPushToken(token)
+    }
 }
