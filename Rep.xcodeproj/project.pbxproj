@@ -15,6 +15,7 @@
 		B20F39E130B1292900BAA29D /* ChatHistoryDrawer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F39E030B1292100BAA29D /* ChatHistoryDrawer.swift */; };
 		B20F3ABE30B892BB00BAA29D /* McpClientManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3ABC30B890C100BAA29D /* McpClientManager.swift */; };
 		B20F3AC030B89B5E00BAA29D /* McpClientStructs.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3ABF30B89B5800BAA29D /* McpClientStructs.swift */; };
+		B20F3AC630BC9EE700BAA29D /* McpInboxPoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3AC430BC9A7700BAA29D /* McpInboxPoller.swift */; };
 		B212332B2F96AAF2001F39D1 /* ChatHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = B212332A2F96AAD0001F39D1 /* ChatHelpers.swift */; };
 		B21427D92F38FB9200D86624 /* SyncController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B21427D82F38FB9200D86624 /* SyncController.swift */; };
 		B2177BB12CBB3DA500DDF4E7 /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2177BAE2CBB3DA500DDF4E7 /* AuthView.swift */; };
@@ -150,6 +151,7 @@
 		B20F39E030B1292100BAA29D /* ChatHistoryDrawer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatHistoryDrawer.swift; sourceTree = "<group>"; };
 		B20F3ABC30B890C100BAA29D /* McpClientManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = McpClientManager.swift; sourceTree = "<group>"; };
 		B20F3ABF30B89B5800BAA29D /* McpClientStructs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = McpClientStructs.swift; sourceTree = "<group>"; };
+		B20F3AC430BC9A7700BAA29D /* McpInboxPoller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = McpInboxPoller.swift; sourceTree = "<group>"; };
 		B212332A2F96AAD0001F39D1 /* ChatHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatHelpers.swift; sourceTree = "<group>"; };
 		B21427D82F38FB9200D86624 /* SyncController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncController.swift; sourceTree = "<group>"; };
 		B2177BAE2CBB3DA500DDF4E7 /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthView.swift; sourceTree = "<group>"; };
@@ -345,6 +347,7 @@
 				B26842CE2CC704DB00471001 /* MainMenu.swift */,
 				B20F3ABC30B890C100BAA29D /* McpClientManager.swift */,
 				B20F3ABF30B89B5800BAA29D /* McpClientStructs.swift */,
+				B20F3AC430BC9A7700BAA29D /* McpInboxPoller.swift */,
 				B2B837C62BCB102F00BBC748 /* RepApp.swift */,
 				B2FF4B952CCD5C3A00A26EC7 /* ImportPageView.swift */,
 				B2AEBC403073087F0067549B /* PluginStoreView.swift */,
@@ -608,6 +611,7 @@
 				B2F47B1D30A15F4D00FE03F9 /* FoundationModelsManager.swift in Sources */,
 				B345E1A6A42E0997650285BC /* VoiceTranscriptionView.swift in Sources */,
 				B3D928544D2C101A23894C79 /* MacHelperDirections.swift in Sources */,
+				B20F3AC630BC9EE700BAA29D /* McpInboxPoller.swift in Sources */,
 				B3FA7E5351F7A40F39DA747A /* TranscriptionSummaryPicker.swift in Sources */,
 				B2924E2D300C69FE00209D49 /* AudioTranscriptionDesktopPoller.swift in Sources */,
 				B2D8FE762F78A72200034A83 /* SupabaseClientManager.swift in Sources */,

@@ -14,9 +14,9 @@ import StoreKit
 
 private struct RealtimeDebugLogger: SupabaseLogger {
     func log(message: SupabaseLogMessage) {
-        #if DEBUG
+#if DEBUG
         print("[Realtime][\(message.level)] \(message.message)")
-        #endif
+#endif
     }
 }
 
@@ -137,7 +137,7 @@ public final class SupabaseClientManager: ObservableObject {
         
         let productIDs = Set(configuredProducts.map(\.storekit_product_id))
         guard !productIDs.isEmpty else { throw PaymentStoreError.noProductsAvailable }
-    
+        
         let fetchedProducts = try await Product.products(for: productIDs)
         let products = fetchedProducts.sorted { lhs, rhs in
             if lhs.price == rhs.price {
@@ -203,13 +203,23 @@ public final class SupabaseClientManager: ObservableObject {
     
     func upsertMcpNotes(pageID: String, title: String, content: String) async throws {
         guard !pageID.isEmpty && !title.isEmpty && !content.isEmpty else { throw ErrorDesc.nilValue }
-
+        
         let token: String = await PushTokenManager.generatePushToken()
         let hash: Data = Data(content.utf8)
         let hashed = SHA256.hash(data: hash).map { String(format: "%02x", $0) }.joined()
-
+        
         let schema: PushToSupabaseMcpNotes = PushToSupabaseMcpNotes(token: token, pageID: pageID, title: title, content: content, contentHash: hashed)
-        let send = try await supabaseDBClient.from("push_tokens_dev").upsert([schema], onConflict: "page_id, content_hash").select("token, page_id, page_data, page_title").execute()
+        let _ = try await supabaseDBClient.from("push_tokens_dev").upsert([schema], onConflict: "page_id, content_hash").select("token, page_id, page_data, page_title").execute()
         await PushTokenManager.cacheInitialPushToken(token)
+    }
+    
+    
+    func queryQueuedMcpInboxNotes() async throws -> [McpNotesInbox] {
+        let session: Session = try await supabaseDBClient.auth.session
+        guard !session.isExpired else { throw ErrorDesc.authTokenError }
+        
+        let notes: [McpNotesInbox] = try await supabaseDBClient.from("mcp_notes_inbox").select().eq("user_id", value: session.user.id.uuidString.lowercased())
+            .eq("status", value: "ready").order("created_at", ascending: true).limit(50).execute().value
+        return notes
     }
 }

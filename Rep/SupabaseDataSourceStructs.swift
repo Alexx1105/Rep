@@ -4,7 +4,7 @@
 //
 //  Created by alex haidar on 8/11/26.
 /* Moved all Supabase data source struct definitions
-   into here for mapping into supabase db table */
+ into here for mapping into supabase db table */
 import Foundation
 
 
@@ -55,7 +55,7 @@ public struct PushToSupabaseObsidian: Encodable {
     let title: String
     let content: String
     let contentHash: String
-
+    
     enum CodingKeys: String, CodingKey {
         case token = "token"
         case pageID = "page_id"
@@ -71,7 +71,7 @@ public struct PushToSupabaseGoogleDocs: Encodable {
     let title: String
     let content: String
     let contentHash: String
-
+    
     enum CodingKeys: String, CodingKey {
         case token = "token"
         case pageID = "page_id"
@@ -87,7 +87,7 @@ public struct PushToSupabaseMcpNotes: Encodable {
     let title: String
     let content: String
     let contentHash: String
-
+    
     enum CodingKeys: String, CodingKey {
         case token = "token"
         case pageID = "page_id"
@@ -97,7 +97,24 @@ public struct PushToSupabaseMcpNotes: Encodable {
     }
 }
 
-
 struct PushTokenUpdate: Encodable {
     let token: String
+}
+
+struct McpNotesInbox: Codable, Identifiable {
+    let id: UUID
+    let title: String?
+    let content: String
+    let format: String
+    let schedule: Schedule?
+    let batch_size: Int?
+    let ordering_mode: String?
+    let sent_at: Date
+    
+    struct Schedule: Codable {
+        let interval_seconds: Int
+        enum CodingKeys: String, CodingKey {
+            case interval_seconds
+        }
+    }
 }
