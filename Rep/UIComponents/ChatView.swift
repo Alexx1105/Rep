@@ -174,7 +174,7 @@ struct ChatView: View {
             VStack {
                 if Chat.shared.responseMessage.isEmpty {
                     VStack(spacing: 20) {
-                        VStack(spacing: 5) {
+                        VStack(spacing: 10) {
                             
                             Text("Turn notes, PDFs, and AI chats into spaced repetition flashcards.").font(.headline)
                                 .font(.system(size: 20, weight: .bold))
@@ -182,13 +182,14 @@ struct ChatView: View {
                                 .lineSpacing(1)
                                 .foregroundStyle(Color.mmDark)
                                 .padding(.horizontal, 32)
+                                .padding(.top)
                             
                             Text("Rep adapts your content into passive Live Activity memory drills.").font(.subheadline)
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
                                 .padding(.horizontal, 50)
-                        }
+                        }.padding(.top)
                         
                         VStack(spacing: 8) {
                             
@@ -607,21 +608,21 @@ struct ChatView: View {
 
 #Preview("AI Response Styling") {
     ChatView()
-        .onAppear {
-            Chat.shared.responseMessage = [
-                Chat.messageModel(id: "preview-ai-response", text: """
-                Building Stronger Study Habits
-                
-                Spaced repetition helps you remember information by reviewing it at increasing intervals. Each review strengthens recall and makes the next study session more effective.
-                
-                Active recall means retrieving an answer from memory before checking your notes. Try explaining a concept in your own words, then compare your explanation with the source.
-                
-                Keep each flashcard focused on one idea. A short question with a specific answer is easier to review than a card containing several unrelated facts.
-                
-                Review difficult material more often and familiar material less often. For example, revisit a new definition tomorrow, then a few days later, and again the following week.
-                
-                Consistent, brief sessions make studying manageable. Use a few minutes between activities to review your notes and practice recalling the most important details.
-                """)
-            ]
-        }
+//        .onAppear {
+//            Chat.shared.responseMessage = [
+//                Chat.messageModel(id: "preview-ai-response", text: """
+//                Building Stronger Study Habits
+//                
+//                Spaced repetition helps you remember information by reviewing it at increasing intervals. Each review strengthens recall and makes the next study session more effective.
+//                
+//                Active recall means retrieving an answer from memory before checking your notes. Try explaining a concept in your own words, then compare your explanation with the source.
+//                
+//                Keep each flashcard focused on one idea. A short question with a specific answer is easier to review than a card containing several unrelated facts.
+//                
+//                Review difficult material more often and familiar material less often. For example, revisit a new definition tomorrow, then a few days later, and again the following week.
+//                
+//                Consistent, brief sessions make studying manageable. Use a few minutes between activities to review your notes and practice recalling the most important details.
+//                """)
+//            ]
+//        }
 }

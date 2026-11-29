@@ -79,6 +79,7 @@ class McpClientManager {
     
     static func decodeSettingsControlPayload(data: Data) throws -> RepGptNotesSettings {
         let decodedTools: RepGptNotesSettings = try JSONDecoder().decode(RepGptNotesSettings.self, from: data)
+        print("DECODED TOOLS: \(decodedTools)")
         return decodedTools
     }
 }
