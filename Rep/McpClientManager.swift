@@ -10,6 +10,7 @@ import Supabase
 import SwiftData
 
 
+@MainActor
 class McpClientManager {
     func supabaseRealtimeListener(context: ModelContext) async throws {
         let session: Session = try await supabaseDBClient.auth.session
@@ -35,22 +36,50 @@ class McpClientManager {
                 let decodeNotes = try decoder.decode(RepGptNotesPayload.self, from: encoder)
                 let mcpNotesTitle: String = decodeNotes.title ?? ""
                 let mcpNotesContent: String = decodeNotes.content
+                let pageID: String = decodeNotes.note_id ?? UUID().uuidString
+                var settings: RepGptNotesSettings?
                 
                 do {
-                    let mcpContent = McpNotes(pageID: UUID().uuidString, title: decodeNotes.title, content: mcpNotesContent)
-                    context.insert(mcpContent)
+                    settings = try Self.decodeSettingsControlPayload(data: encoder)
+                } catch {
+                    print("failed to decode MCP settings", ErrorDesc.decodeError, error)
+                }
+                
+                do {
+                    let existingNote = FetchDescriptor<McpNotes>(predicate: #Predicate { $0.pageID == pageID })
+                    let mcpContent: McpNotes
+                    if let existingContent = try context.fetch(existingNote).first {
+                        mcpContent = existingContent
+                        mcpContent.title = decodeNotes.title
+                        mcpContent.content = mcpNotesContent
+                    } else {
+                        mcpContent = McpNotes(pageID: pageID, title: decodeNotes.title, content: mcpNotesContent)
+                        context.insert(mcpContent)
+                    }
                     try context.save()
 
-                    McpNotesUpsert.retryUpsert(pageID: mcpContent.pageID, title: mcpNotesTitle, content: mcpNotesContent)
+                    let coordinator = DynamicNotesCoordinator(dataSource: .mcpNotes(mcpContent))
+                    let decodedSettings = settings
+                    McpNotesUpsert.retryUpsert(pageID: mcpContent.pageID, title: mcpNotesTitle, content: mcpNotesContent) {
+                        if let decodedSettings {
+                            try await coordinator.applyMcpChanges(settings: decodedSettings)
+                        }
+                    }
                     
                 } catch {
                     print("failed to cache content locally", ErrorDesc.persistenceError, error)
                 }
                 
             } catch {
-                print("print failed to decode", ErrorDesc.decodeError, error)
+                print("print failed to decode notes", ErrorDesc.decodeError, error)
             }
         }
+    }
+    
+    
+    static func decodeSettingsControlPayload(data: Data) throws -> RepGptNotesSettings {
+        let decodedTools: RepGptNotesSettings = try JSONDecoder().decode(RepGptNotesSettings.self, from: data)
+        return decodedTools
     }
 }
 

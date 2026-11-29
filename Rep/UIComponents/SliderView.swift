@@ -135,6 +135,15 @@ struct SliderView: View {
             }
         }
         .padding(.horizontal, 5)
+        .onChange(of: initialSelectedOption) { _, selectedOption in
+            guard stopPositions.indices.contains(selectedOption) else { return }
+            let selectedPosition = stopPositions[selectedOption] - circleSize / 2
+            position = selectedPosition
+            lastDragPosition = selectedPosition
+            withAnimation {
+                visualPosition = selectedPosition
+            }
+        }
     }
 }
 
