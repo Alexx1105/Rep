@@ -42,7 +42,6 @@ final class McpInboxPoller: ObservableObject {
     
     func getQueuedMcpNotes(context: ModelContext) async throws {
         let polled = try await SupabaseClientManager.shared.queryQueuedMcpInboxNotes()
-        print("[MCP inbox] fetched \(polled.count) ready notes")
         
         for notes in polled {
             let mcpNotesTitle: String = notes.title ?? ""
