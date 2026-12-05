@@ -44,9 +44,9 @@ final class McpInboxPoller: ObservableObject {
         let polled = try await SupabaseClientManager.shared.queryQueuedMcpInboxNotes()
         
         for notes in polled {
-            let mcpNotesTitle: String = notes.title ?? ""
+            let mcpNotesTitle: String = (notes.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let mcpNotesContent: String = notes.content
-            let pageID: String = notes.id.uuidString.lowercased()
+            let pageID: String = notes.note_id ?? notes.id.uuidString.lowercased()
             
             let mcpSchedule: RepGptNotesSettings.RepGptNotesSchedule? = notes.schedule.map {
                 RepGptNotesSettings.RepGptNotesSchedule(intervalSeconds: $0.interval_seconds)
@@ -69,18 +69,23 @@ final class McpInboxPoller: ObservableObject {
                 let mcpContent: McpNotes
                 if let existingContent = try context.fetch(existingNote).first {
                     mcpContent = existingContent
-                    mcpContent.title = notes.title
-                    mcpContent.content = mcpNotesContent
-                    
+                    if !mcpNotesContent.isEmpty {
+                        guard !mcpNotesTitle.isEmpty || !(mcpContent.title ?? "").isEmpty else { continue }
+                        if !mcpNotesTitle.isEmpty {
+                            mcpContent.title = mcpNotesTitle
+                        }
+                        mcpContent.content = mcpNotesContent
+                    }
                 } else {
-                    mcpContent = McpNotes(pageID: pageID, title: notes.title, content: mcpNotesContent)
+                    guard !mcpNotesTitle.isEmpty && !mcpNotesContent.isEmpty else { continue }
+                    mcpContent = McpNotes(pageID: pageID, title: mcpNotesTitle, content: mcpNotesContent)
                     context.insert(mcpContent)
                 }
                 try context.save()
                 didPollerReturnMcpNotes = true
                 
                 let coordinator = DynamicNotesCoordinator(dataSource: .mcpNotes(mcpContent))
-                McpNotesUpsert.retryUpsert(pageID: pageID, title: mcpNotesTitle, content: mcpNotesContent) {
+                McpNotesUpsert.retryUpsert(pageID: pageID, title: mcpContent.title ?? "", content: mcpNotesContent) {
                     try await coordinator.applyMcpChanges(settings: settings)
                 }
             } catch {

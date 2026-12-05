@@ -103,6 +103,7 @@ struct PushTokenUpdate: Encodable {
 
 struct McpNotesInbox: Codable, Identifiable {
     let id: UUID
+    let note_id: String?
     let title: String?
     let content: String
     let format: String

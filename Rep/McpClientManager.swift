@@ -34,7 +34,7 @@ class McpClientManager {
                 let decoder = JSONDecoder()
             
                 let decodeNotes = try decoder.decode(RepGptNotesPayload.self, from: encoder)
-                let mcpNotesTitle: String = decodeNotes.title ?? ""
+                let mcpNotesTitle: String = (decodeNotes.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 let mcpNotesContent: String = decodeNotes.content
                 let pageID: String = decodeNotes.note_id ?? UUID().uuidString
                 var settings: RepGptNotesSettings?
@@ -50,17 +50,25 @@ class McpClientManager {
                     let mcpContent: McpNotes
                     if let existingContent = try context.fetch(existingNote).first {
                         mcpContent = existingContent
-                        mcpContent.title = decodeNotes.title
-                        mcpContent.content = mcpNotesContent
+                        
+                        if !mcpNotesContent.isEmpty {
+                            guard !mcpNotesTitle.isEmpty || !(mcpContent.title ?? "").isEmpty else { continue }
+                            if !mcpNotesTitle.isEmpty {
+                                mcpContent.title = mcpNotesTitle
+                            }
+                            mcpContent.content = mcpNotesContent
+                        }
+                        
                     } else {
-                        mcpContent = McpNotes(pageID: pageID, title: decodeNotes.title, content: mcpNotesContent)
+                        guard !mcpNotesTitle.isEmpty && !mcpNotesContent.isEmpty else { continue }
+                        mcpContent = McpNotes(pageID: pageID, title: mcpNotesTitle, content: mcpNotesContent)
                         context.insert(mcpContent)
                     }
                     try context.save()
 
                     let coordinator = DynamicNotesCoordinator(dataSource: .mcpNotes(mcpContent))
                     let decodedSettings = settings
-                    McpNotesUpsert.retryUpsert(pageID: mcpContent.pageID, title: mcpNotesTitle, content: mcpNotesContent) {
+                    McpNotesUpsert.retryUpsert(pageID: mcpContent.pageID, title: mcpContent.title ?? "", content: mcpNotesContent) {
                         if let decodedSettings {
                             try await coordinator.applyMcpChanges(settings: decodedSettings)
                         }
