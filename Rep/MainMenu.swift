@@ -78,7 +78,9 @@ struct MainMenu: View {
     @ObservedObject private var AutoSync = SyncController.shared
     
     private func delete(pageID: [String]) async throws {
+        let session = try await supabaseDBClient.auth.session
         let _ = try await supabaseDBClient.from("push_tokens_dev").delete().in("page_id", values: pageID).execute()
+        let _ = try await supabaseDBClient.from("mcp_notes_inbox").update(["status": "delivered"]).eq("user_id", value: session.user.id.uuidString.lowercased()).in("id", values: pageID).eq("status", value: "ready").execute()
         print("page ids here: \(pageID)")
     }
     
