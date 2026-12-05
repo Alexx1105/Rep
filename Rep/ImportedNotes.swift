@@ -143,10 +143,18 @@ struct ImportedNotes: View {
                         
                     case .mcpNotes(let notes):
                         if !notes.content.isEmpty {
-                            Text(notes.title ?? notes.content)
-                                .fontWeight(.semibold)
-                                .truncationMode(.middle)
-                                .lineLimit(1)
+                            let title: String = notes.title ?? notes.content
+                            if let formattedMarkdown = try? AttributedString(markdown: title, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
+                                Text(formattedMarkdown)
+                                    .fontWeight(.semibold)
+                                    .truncationMode(.middle)
+                                    .lineLimit(1)
+                            } else {
+                                Text(verbatim: title)
+                                    .fontWeight(.semibold)
+                                    .truncationMode(.middle)
+                                    .lineLimit(1)
+                            }
 
                             Image("mcpLogo")
                                 .resizable()
@@ -278,7 +286,7 @@ struct ImportedNotes: View {
                             }
                         } else {
                             ScrollView {
-                                AINotesContentView(text: chatText)
+                                AINotesContentView(text: chatText, stripsLeadingBullets: true)
                                     .padding(.horizontal, 16)
                                 Spacer().frame(height: 30)
                             }
@@ -293,7 +301,7 @@ struct ImportedNotes: View {
                             }
                         } else {
                             ScrollView {
-                                AINotesContentView(text: noteText)
+                                AINotesContentView(text: noteText, rendersMarkdown: true)
                                     .padding(.horizontal, 16)
                                 Spacer().frame(height: 30)
                             }
@@ -532,6 +540,39 @@ extension CombinedDataSource {
             )
         )
     )
+}
+
+#Preview("MCP Notes — Markdown") {
+    ImportedNotes(
+        pageID: "preview-mcp-id",
+        titleSource: .mcpNotes(
+            McpNotes(
+                pageID: "preview-mcp-id",
+                title: "Study Notes",
+                content: """
+                # Study Notes
+
+                ## Active Recall
+
+                **Active recall** means retrieving an answer from memory before checking your notes.
+
+                - Close your notes and explain the idea in your own words.
+                - Check your answer and mark anything you missed.
+
+                ## Spaced Repetition
+
+                Space reviews farther apart as the material becomes *easier to remember*.
+
+                1. Review a new concept today.
+                2. Try recalling it tomorrow.
+                3. Revisit tough questions during your next `review` session.
+
+                > Try answering a question before looking at the explanation.
+                """
+            )
+        )
+    )
+    .modelContainer(for: [UserPageTitle.self, McpNotes.self], inMemory: true)
 }
 
 #Preview("Notion") {
