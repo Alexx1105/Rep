@@ -214,12 +214,16 @@ public final class SupabaseClientManager: ObservableObject {
     }
     
     
-    func queryQueuedMcpInboxNotes() async throws -> [McpNotesInbox] {
+    func queryQueuedMcpInboxNotes(noteID: String? = nil) async throws -> [McpNotesInbox] {
         let session: Session = try await supabaseDBClient.auth.session
         guard !session.isExpired else { throw ErrorDesc.authTokenError }
         
-        let notes: [McpNotesInbox] = try await supabaseDBClient.from("mcp_notes_inbox").select().eq("user_id", value: session.user.id.uuidString.lowercased())
-            .eq("status", value: "ready").order("created_at", ascending: true).limit(50).execute().value
+        let query = supabaseDBClient.from("mcp_notes_inbox").select().eq("user_id", value: session.user.id.uuidString.lowercased())
+            .eq("status", value: "ready")
+        if let noteID {
+            _ = query.eq("id", value: noteID)
+        }
+        let notes: [McpNotesInbox] = try await query.order("created_at", ascending: true).limit(50).execute().value
         return notes
     }
 }

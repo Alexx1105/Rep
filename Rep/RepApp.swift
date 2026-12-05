@@ -78,7 +78,8 @@ struct ContainerView: View {
 
 @main
 struct RepApp: App {
-    
+    @UIApplicationDelegateAdaptor(UserNotificationsPermissions.self) private var notifications
+
     init() {
         BackgroundRefresh.bgTaskRegister()
         
@@ -174,6 +175,40 @@ struct RepApp: App {
                 }
                 isCheckingSession = false
             }
+            .task(id: isUserAuthed && !isCheckingSession ? notifications.deviceToken : nil) {
+                guard isUserAuthed, !isCheckingSession, let token = notifications.deviceToken else { return }
+                do {
+                    try await notifications.registerMcpPushDevice(token: token)
+                } catch is CancellationError {
+                    return
+                } catch {
+                    print("failed to register MCP push device:", error)
+                }
+            }
+            .task(id: isUserAuthed && !isCheckingSession ? notifications.pendingMcpNoteID : nil) {
+                guard isUserAuthed, !isCheckingSession, let noteID = notifications.pendingMcpNoteID else { return }
+                do {
+                    let context = AppCentralContainer.shared.mainContext
+                    let pageID = try await McpInboxPoller.shared.getQueuedMcpNotes(context: context, noteID: noteID)
+                    try Task.checkCancellation()
+                    if let pageID {
+                        notesSettingsRoute = NotesSettingsRoute(mcpPageID: pageID)
+                    }
+                } catch is CancellationError {
+                    return
+                } catch {
+                    print("failed to import MCP note from notification:", error)
+                }
+                if notifications.pendingMcpNoteID == noteID {
+                    notifications.pendingMcpNoteID = nil
+                }
+            }
+            .onChange(of: isUserAuthed) { _, signedIn in
+                if !signedIn {
+                    notesSettingsRoute = nil
+                    notifications.pendingMcpNoteID = nil
+                }
+            }
             .onOpenURL { url in
                 if let route = NotesSettingsRoute(url: url) {
                     notesSettingsRoute = route
@@ -215,7 +250,11 @@ struct RepApp: App {
                 set: { notesSettingsRoute = $0 }
             )) { route in
                 NavigationStack {
-                    NotesSettingsDestination(pageID: route.id)
+                    if route.opensMcpNote {
+                        McpNotificationDestination(pageID: route.id)
+                    } else {
+                        NotesSettingsDestination(pageID: route.id)
+                    }
                 }
             }
             .preferredColorScheme(toggleEnabled ? .dark : .light)
@@ -227,6 +266,12 @@ struct RepApp: App {
 
 private struct NotesSettingsRoute: Identifiable {
     let id: String
+    let opensMcpNote: Bool
+
+    init(mcpPageID: String) {
+        id = mcpPageID
+        opensMcpNote = true
+    }
     
     init?(url: URL) {
         guard url.scheme?.lowercased() == "musclememory.kimchilabs.com",
@@ -235,6 +280,25 @@ private struct NotesSettingsRoute: Identifiable {
         let pageIDs = components.queryItems?.filter { $0.name == "pageID" } ?? []
         guard pageIDs.count == 1, let pageID = pageIDs.first?.value, !pageID.isEmpty else { return nil }
         id = pageID
+        opensMcpNote = false
+    }
+}
+
+private struct McpNotificationDestination: View {
+    let pageID: String
+    @Query private var notes: [McpNotes]
+
+    init(pageID: String) {
+        self.pageID = pageID
+        _notes = SwiftData.Query(filter: #Predicate<McpNotes> { $0.pageID == pageID })
+    }
+
+    var body: some View {
+        if let note = notes.first {
+            ImportedNotes(pageID: pageID, titleSource: .mcpNotes(note))
+        } else {
+            ContentUnavailableView("Notes unavailable", systemImage: "note.text")
+        }
     }
 }
 

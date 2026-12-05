@@ -34,16 +34,19 @@ final class McpInboxPoller: ObservableObject {
         }
     }
     
-    func stopPollingNotes() {  //TODO: call downstream
+    func stopPollingNotes() { 
         task?.cancel()
         task = nil
     }
     
     
-    func getQueuedMcpNotes(context: ModelContext) async throws {
-        let polled = try await SupabaseClientManager.shared.queryQueuedMcpInboxNotes()
+    @discardableResult
+    func getQueuedMcpNotes(context: ModelContext, noteID: String? = nil) async throws -> String? {
+        let polled = try await SupabaseClientManager.shared.queryQueuedMcpInboxNotes(noteID: noteID)
+        var importedPageID: String?
         
         for notes in polled {
+            try Task.checkCancellation()
             let mcpNotesTitle: String = (notes.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let mcpNotesContent: String = notes.content
             let pageID: String = notes.note_id ?? notes.id.uuidString.lowercased()
@@ -82,6 +85,7 @@ final class McpInboxPoller: ObservableObject {
                     context.insert(mcpContent)
                 }
                 try context.save()
+                importedPageID = pageID
                 didPollerReturnMcpNotes = true
                 
                 let coordinator = DynamicNotesCoordinator(dataSource: .mcpNotes(mcpContent))
@@ -92,6 +96,7 @@ final class McpInboxPoller: ObservableObject {
                 print("failed to cache MCP inbox content locally", ErrorDesc.persistenceError, error)
             }
         }
+        return importedPageID
     }
 }
 

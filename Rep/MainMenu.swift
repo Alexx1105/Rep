@@ -28,7 +28,7 @@ struct MainMenu: View {
     @Query var googlePages: [GooglePageTitle]
     @Query var mcpNotes: [McpNotes]
     
-    @AppStorage("desktop.pollingEnabled") private var isPollingEnabled = false
+    @AppStorage("desktop.pollingEnabled") private var isDesktopPollingEnabled = false
     
     @Binding var isUserAuthed: Bool
     
@@ -383,7 +383,7 @@ struct MainMenu: View {
         }
         
         .onAppear {
-            if isPollingEnabled {
+            if isDesktopPollingEnabled {
                 RepDesktopPoller.shared.startPollingNotes(context: context)
             }
         }
