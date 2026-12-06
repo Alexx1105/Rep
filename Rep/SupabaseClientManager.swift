@@ -12,8 +12,18 @@ import CryptoKit
 import StoreKit
 
 
+private struct RealtimeDebugLogger: SupabaseLogger {
+    func log(message: SupabaseLogMessage) {
+#if DEBUG
+        print("[Realtime][\(message.level)] \(message.message)")
+#endif
+    }
+}
+
+
 let supabaseDBClient: SupabaseClient = SupabaseClient(supabaseURL: URL(string: "https://oxgumwqxnghqccazzqvw.supabase.co")!,
-                                                      supabaseKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im94Z3Vtd3F4bmdocWNjYXp6cXZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc0MTE0MjQsImV4cCI6MjA2Mjk4NzQyNH0.gt_S5p_sGgAEN1fJSPYIKEpDMMvo3PNx-pnhlC_2fKQ")
+                                                      supabaseKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im94Z3Vtd3F4bmdocWNjYXp6cXZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc0MTE0MjQsImV4cCI6MjA2Mjk4NzQyNH0.gt_S5p_sGgAEN1fJSPYIKEpDMMvo3PNx-pnhlC_2fKQ",
+                                                      options: SupabaseClientOptions(realtime: .init(logger: RealtimeDebugLogger())))
 
 
 @MainActor
@@ -127,7 +137,7 @@ public final class SupabaseClientManager: ObservableObject {
         
         let productIDs = Set(configuredProducts.map(\.storekit_product_id))
         guard !productIDs.isEmpty else { throw PaymentStoreError.noProductsAvailable }
-    
+        
         let fetchedProducts = try await Product.products(for: productIDs)
         let products = fetchedProducts.sorted { lhs, rhs in
             if lhs.price == rhs.price {
@@ -188,5 +198,41 @@ public final class SupabaseClientManager: ObservableObject {
     
     func updateRepeatNotesStatus(repeatEnabled: Bool, pageID: String) async throws {
         _ = try await supabaseDBClient.from("push_tokens_dev").update(["repeat_enabled": repeatEnabled]).eq("page_id", value: pageID).execute()
+    }
+    
+    
+    func upsertMcpNotes(pageID: String, title: String, content: String) async throws {
+        guard !pageID.isEmpty && !title.isEmpty && !content.isEmpty else { throw ErrorDesc.nilValue }
+        
+        let token: String = await PushTokenManager.generatePushToken()
+        let hash: Data = Data(content.utf8)
+        let hashed = SHA256.hash(data: hash).map { String(format: "%02x", $0) }.joined()
+        
+        let schema: PushToSupabaseMcpNotes = PushToSupabaseMcpNotes(token: token, pageID: pageID, title: title, content: content, contentHash: hashed)
+        let _ = try await supabaseDBClient.from("push_tokens_dev").upsert([schema], onConflict: "page_id, content_hash").select("token, page_id, page_data, page_title").execute()
+        await PushTokenManager.cacheInitialPushToken(token)
+    }
+    
+    
+    func queryQueuedMcpInboxNotes(noteID: String? = nil) async throws -> [McpNotesInbox] {
+        let session: Session = try await supabaseDBClient.auth.session
+        guard !session.isExpired else { throw ErrorDesc.authTokenError }
+        
+        let query = supabaseDBClient.from("mcp_notes_inbox").select().eq("user_id", value: session.user.id.uuidString.lowercased()).eq("status", value: "ready")
+        if let noteID {
+            _ = query.eq("id", value: noteID)
+        }
+        let notes: [McpNotesInbox] = try await query.order("created_at", ascending: true).limit(50).execute().value
+        return notes
+    }
+
+    static func updateMcpDeliveryStatus(pageID: [String], sentAt: String? = nil) async throws {
+        let session = try await supabaseDBClient.auth.session
+        let query = try supabaseDBClient.from("mcp_notes_inbox").update(["status": "delivered"]).eq("user_id", value: session.user.id.uuidString.lowercased()).in("id", values: pageID).eq("status", value: "ready")
+        
+        if let sentAt {
+            _ = query.eq("sent_at", value: sentAt)
+        }
+        _ = try await query.execute()
     }
 }

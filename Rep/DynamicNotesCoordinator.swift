@@ -37,6 +37,8 @@ public final class DynamicNotesCoordinator: ObservableObject {
             return desktopTranscription.userId
         case .repMobileTranscription(let mobileTranscription):
             return mobileTranscription.userId
+        case .mcpNotes(let notes):
+            return notes.pageID
         }
     }
     
@@ -55,6 +57,8 @@ public final class DynamicNotesCoordinator: ObservableObject {
             return String(desktopAudio.fullNotes.prefix(30))
         case .repMobileTranscription(let mobileAudio):
             return String(mobileAudio.fullNotes.prefix(30))
+        case .mcpNotes(let notes):
+            return notes.title ?? String(notes.content.prefix(30))
         }
     }
     
@@ -155,6 +159,58 @@ public final class DynamicNotesCoordinator: ObservableObject {
             try await supabase.updateRepeatNotesStatus(repeatEnabled: repeatEnabled, pageID: dataSourceId)
         } catch {
             print("failed to update repeat status", ErrorDesc.callsiteError, error)
+        }
+    }
+    
+    
+    func applyMcpChanges(settings: RepGptNotesSettings, inboxID: String?, sentAt: String) async throws {
+        let deliveryDate = try (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(sentAt))
+            ?? Date.ISO8601FormatStyle().parse(sentAt)
+
+        try await McpSettingsPath.shared.applySettingsPath(pageID: dataSourceId, sentAt: deliveryDate) {
+            try await self.applyMcpSettings(settings: settings)
+        }
+
+        if let inboxID {
+            try await SupabaseClientManager.updateMcpDeliveryStatus(pageID: [inboxID], sentAt: sentAt)
+        }
+    }
+
+    private func applyMcpSettings(settings: RepGptNotesSettings) async throws {
+        var intervalOption: Int?
+        if let schedule = settings.schedule {
+            guard let option = frequencyOptions.firstIndex(where: { $0.label != "Off" && $0.interval.totalSeconds == schedule.intervalSeconds }) else { throw ErrorDesc.intervalSchedulingError }
+            intervalOption = option
+        }
+
+        var clusterOption: ClusterPickerView.ClusterPicker?
+        if let batchSize = settings.batchSize {
+            guard let option = ClusterPickerView.ClusterPicker.allCases.first(where: { $0.batchSize == batchSize }) else { throw ErrorDesc.configError }
+            clusterOption = option
+        }
+
+        if let clusterOption {
+            try await supabase.updateNotesClusterCards(batchSize: clusterOption.batchSize, pageID: dataSourceId)
+            UserDefaults.standard.set(clusterOption.rawValue, forKey: "notesCluster_\(dataSourceId)")
+        }
+
+        if let ordering = settings.orderingMode {
+            try await supabase.updateNotesOrdering(ordering: ordering, pageID: dataSourceId)
+            UserDefaults.standard.set(ordering.rawValue, forKey: "notesOrder_\(dataSourceId)")
+        }
+
+        if let intervalOption {
+            let selectedOption = frequencyOptions[intervalOption]
+            let nextRunAt = Calendar.current.date(byAdding: selectedOption.interval, to: Date())
+            let schedule = ScheduleNotesInterval(nextRunAt: nextRunAt, intervalSeconds: selectedOption.interval.totalSeconds, scheduleStatus: "active")
+            
+            try await supabase.updateDynamicNotesSchedulingInterval(schedule: schedule, pageID: dataSourceId)
+            
+            UserDefaults.standard.set(intervalOption, forKey: "intervalOption_\(dataSourceId)")
+            UserDefaults.standard.set(false, forKey: "hypermodetoggle_\(dataSourceId)")
+            
+            startIntervalActivity(label: selectedOption.label, title: dataSourceTitle)
+            await updateIntervalActivity(label: selectedOption.label, title: dataSourceTitle)
         }
     }
 }

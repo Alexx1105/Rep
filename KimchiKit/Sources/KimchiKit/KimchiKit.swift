@@ -132,7 +132,6 @@ public actor TranscriptionLiveActivityManager {
 }
 
 
-
 @available(iOS 18.0, *)
 public func startIntervalActivity(label: String, title: String) {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }

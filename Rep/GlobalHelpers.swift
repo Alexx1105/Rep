@@ -16,7 +16,7 @@ final class FetchAuth {
         let context = OauthProviderManager.shared.modelContext
         let fetchDescriptor: FetchDescriptor<AuthToken> = FetchDescriptor<AuthToken>(predicate: #Predicate { $0.providerId == providerId })
         let authToken = try context?.fetch(fetchDescriptor)
-    
+        
         guard let token = authToken?.first?.accessToken else { throw ErrorDesc.authTokenError }
         return token
     }
@@ -96,6 +96,67 @@ public final class RunSignOutFlow {
         } catch {
             print("failed to sign out user", ErrorDesc.logoutError, error)
         }
+        
+    }
+}
+
+
+final class McpNotesUpsert {
+    @MainActor
+    static func retryUpsert(pageID: String, title: String, content: String, onSuccess: (@MainActor () async throws -> Void)? = nil) {
+        if !pageID.isEmpty && !title.isEmpty {
+            
+            Task {
+                while !Task.isCancelled {
+                    do {
+                        if !content.isEmpty {
+                            try await SupabaseClientManager.shared.upsertMcpNotes(pageID: pageID, title: title, content: content)
+                        }
+                        try await onSuccess?()
+                        break
+                        
+                    } catch is CancellationError {
+                        return
+                    } catch {
+                        print("failed to upsert MCP notes or apply settings", SupabaseError.upsertError, error)
+                        do {
+                            try await Task.sleep(for: .milliseconds(300))
+                        } catch {
+                            return
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+@MainActor
+final class McpSettingsPath {
+    static let shared = McpSettingsPath()
+    
+    private var inFlight: [String: Task<Void, Error>] = [:]
+    private var lastApplied: [String: Date] = [:]
+    
+    
+    func applySettingsPath(pageID: String, sentAt: Date, onApply: @escaping @MainActor () async throws -> Void) async throws {
+        while let pendingSettings = inFlight[pageID] {
+            _ = await pendingSettings.result
+            try Task.checkCancellation()
+        }
+        
+        if let previousSettings = lastApplied[pageID], sentAt <= previousSettings { return }
+        
+        let task = Task { @MainActor in
+            defer { inFlight.removeValue(forKey: pageID) }
+            try Task.checkCancellation()
+            try await onApply()
+            lastApplied[pageID] = sentAt
+        }
+        
+        inFlight[pageID] = task
+        try await task.value
         
     }
 }

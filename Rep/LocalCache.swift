@@ -199,3 +199,15 @@ import SwiftUI
         self.userContentPage = userContentPage
     }
 }
+
+@Model final class McpNotes {
+    @Attribute(.unique) public var pageID: String
+    public var title: String?
+    public var content: String
+    
+    init(pageID: String, title: String? = nil, content: String) {
+        self.pageID = pageID
+        self.title = title
+        self.content = content
+    }
+}

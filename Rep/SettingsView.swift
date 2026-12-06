@@ -18,9 +18,10 @@ struct SettingsView: View {
     private var elementOpacityDark: Double { colorScheme == .dark ? 0.1 : 0.5 }
     private var textOpacity: Double { colorScheme == .dark ? 0.8 : 0.8 }
     
-    @AppStorage("appearence.toggle") private var toggleEnabled = false
+    @AppStorage("appearence.toggle") private var toggleEnabled: Bool = false
     @AppStorage("hypermodetoggle") private var hyperToggleEnabled: Bool = false
-    @AppStorage("desktop.pollingEnabled") private var isPollingEnabled = false
+    @AppStorage("desktop.pollingEnabled") private var isDesktopPollingEnabled: Bool = false
+    @AppStorage("mcp.pollingEnabled") private var isMcpPollingEnabled: Bool = true
     
     @ObservedObject var AutoSync = SyncController.shared
     
@@ -35,7 +36,6 @@ struct SettingsView: View {
             ZStack {
                 ScrollView {
                     VStack(alignment: .leading) {
-                        
                         HStack {
                             Text("Settings")
                                 .fontWeight(.semibold)
@@ -81,93 +81,138 @@ struct SettingsView: View {
                             
                             Divider()
                             
-                            HStack(alignment: .top, spacing: 10) {
-                                Image(systemName: "circle.lefthalf.filled.inverse").offset(y: 7)
-                                    .scaledToFit()
-                                    .frame(width: 15, height: 15)
-                                    .opacity(textOpacity)
-                                
-                                Toggle("Appearance", isOn: $toggleEnabled)
-                                    .fontWeight(.semibold)
-                                    .opacity(textOpacity)
-                                    .tint(.blue)
-                                
-                            }.frame(maxWidth: .infinity)
-                                .padding(.horizontal)
-                            
-                            
-                            Text("Toggle appearence to have\ndark mode as the standard")
-                                .font(.system(size: 14)).lineSpacing(3)
-                                .fontWeight(.medium)
-                                .opacity(0.50)
-                                .padding(.leading)
-                            
-                            
-                            Divider()
-                            
-                            HStack(alignment: .top ) {
-                                HStack(spacing: 10) {
-                                    
-                                    Image(systemName: "arrow.trianglehead.2.clockwise.rotate.90")
-                                        .resizable()
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(alignment: .top, spacing: 10) {
+                                    Image(systemName: "circle.lefthalf.filled.inverse").offset(y: 7)
                                         .scaledToFit()
                                         .frame(width: 15, height: 15)
                                         .opacity(textOpacity)
                                     
-                                    Toggle("Auto Sync", isOn: $AutoSync.isAutoSync)
-                                        .disabled(!paymentStore.hasPaidAccess && !AutoSync.isAutoSync)
+                                    Toggle("Appearance", isOn: $toggleEnabled)
                                         .fontWeight(.semibold)
                                         .opacity(textOpacity)
                                         .tint(.blue)
-                                        .onChange(of: AutoSync.isAutoSync) { _, newValue in
-                                            print("auto sync toggled in settings view: \(newValue)")
-                                        }
                                     
-                                }.frame(alignment: .leading)
+                                }.frame(maxWidth: .infinity)
+                                    .padding(.horizontal)
                                 
-                            }.frame(maxWidth: .infinity)
-                                .padding(.horizontal)
+                                
+                                Text("Toggle appearence to have\ndark mode as the standard")
+                                    .font(.system(size: 14)).lineSpacing(3)
+                                    .fontWeight(.medium)
+                                    .opacity(0.50)
+                                    .padding(.leading)
+                            }
+                            .padding(.vertical, 8)
                             
-                            Text("Toggle Auto Sync to keep your imported\nnotes up to date across your added apps.")
-                                .font(.system(size: 14)).lineSpacing(3)
-                                .fontWeight(.medium)
-                                .opacity(0.50)
-                                .padding(.leading)
+                            Divider()
                             
-                            Divider().padding(.bottom, 7)
-                            HStack(alignment: .top ) {
-                                HStack(spacing: 10) {
-                                    Image(systemName: "macbook.and.iphone").font(.system(size: 15))
-                                        .opacity(textOpacity)
-                                    
-                                    Toggle("Rep Desktop", isOn: $isPollingEnabled)
-                                        .fontWeight(.semibold)
-                                        .opacity(textOpacity)
-                                        .tint(.blue)
-                                        .onChange(of: isPollingEnabled) { _, enabled in
-                                            if enabled {
-                                                RepDesktopPoller.shared.startPollingNotes(context: context)
-                                            } else {
-                                                RepDesktopPoller.shared.stopPollingNotes()
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(alignment: .top ) {
+                                    HStack(spacing: 10) {
+                                        
+                                        Image(systemName: "arrow.trianglehead.2.clockwise.rotate.90")
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 15, height: 15)
+                                            .opacity(textOpacity)
+                                        
+                                        Toggle("Auto Sync", isOn: $AutoSync.isAutoSync)
+                                            .disabled(!paymentStore.hasPaidAccess && !AutoSync.isAutoSync)
+                                            .fontWeight(.semibold)
+                                            .opacity(textOpacity)
+                                            .tint(.blue)
+                                            .onChange(of: AutoSync.isAutoSync) { _, newValue in
+                                                print("auto sync toggled in settings view: \(newValue)")
                                             }
-                                        }
+                                        
+                                    }.frame(alignment: .leading)
                                     
-                                }.frame(alignment: .leading)
+                                }.frame(maxWidth: .infinity)
+                                    .padding(.horizontal)
                                 
-                            }.frame(maxWidth: .infinity)
-                                .padding(.horizontal)
+                                Text("Toggle Auto Sync to keep your imported\nnotes up to date across your added apps.")
+                                    .font(.system(size: 14)).lineSpacing(3)
+                                    .fontWeight(.medium)
+                                    .opacity(0.50)
+                                    .padding(.leading)
+                            }
+                            .padding(.vertical, 8)
                             
+                            Divider()
                             
-                            Text("Toggle to receive transcripts and notes from\nmeetings recorded with Rep Desktop on your\nMac, directly on your iPhone.")
-                                .font(.system(size: 14)).lineSpacing(3)
-                                .fontWeight(.medium)
-                                .opacity(0.50)
-                                .padding(.leading)
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(alignment: .top ) {
+                                    HStack(spacing: 10) {
+                                        Image(systemName: "macbook.and.iphone").font(.system(size: 15))
+                                            .opacity(textOpacity)
+                                        
+                                        Toggle("Rep Desktop", isOn: $isDesktopPollingEnabled)
+                                            .fontWeight(.semibold)
+                                            .opacity(textOpacity)
+                                            .tint(.blue)
+                                            .onChange(of: isDesktopPollingEnabled) { _, enabled in
+                                                if enabled {
+                                                    RepDesktopPoller.shared.startPollingNotes(context: context)
+                                                } else {
+                                                    RepDesktopPoller.shared.stopPollingNotes()
+                                                }
+                                            }
+                                        
+                                    }.frame(alignment: .leading)
+                                    
+                                }.frame(maxWidth: .infinity)
+                                    .padding(.horizontal)
+                                
+                                
+                                Text("Toggle to receive transcripts and notes from\nmeetings recorded with Rep Desktop on your\nMac, directly on your iPhone.")
+                                    .font(.system(size: 14)).lineSpacing(3)
+                                    .fontWeight(.medium)
+                                    .opacity(0.50)
+                                    .padding(.leading)
+                            }
+                            .padding(.vertical, 8)
+                            
+                            Divider()
+                            
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(alignment: .top ) {
+                                    HStack(spacing: 10) {
+                                        Image("mcp-icon")
+                                            .resizable()
+                                            .frame(width: 15, height: 15)
+                                        
+                                            .opacity(textOpacity)
+                                        
+                                        Toggle("Rep MCP", isOn: $isMcpPollingEnabled)
+                                            .fontWeight(.semibold)
+                                            .opacity(textOpacity)
+                                            .tint(.blue)
+                                            .onChange(of: isMcpPollingEnabled) { _, enabled in
+                                                if enabled {
+                                                    McpInboxPoller.shared.startPollingInbox(context: context)
+                                                } else {
+                                                    McpInboxPoller.shared.stopPollingNotes()
+                                                }
+                                            }
+                                        
+                                    }.frame(alignment: .leading)
+                                    
+                                }.frame(maxWidth: .infinity)
+                                    .padding(.horizontal)
+                                
+                                
+                                Text("Toggle to enable ChatGPT and other supported\nAI tools to send notes to Rep and adjust your flashcard settings.")
+                                    .font(.system(size: 14)).lineSpacing(3)
+                                    .fontWeight(.medium)
+                                    .opacity(0.50)
+                                    .padding(.horizontal)
+                            }
+                            .padding(.vertical, 8)
                             
                             Divider()
                             
                             VStack(alignment: .leading, spacing: 1) {
-                               
                                 Text("Log Out")
                                     .fontWeight(.semibold)
                                     .opacity(textOpacity)
@@ -207,7 +252,7 @@ struct SettingsView: View {
                                 .padding(.vertical)
                             }.padding(.leading)
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: 30, style: .continuous).stroke(Color.mmDark.opacity(0.2), style: StrokeStyle(lineWidth: 1, lineCap: .round,  dash: [6, 5]))
+                                    RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.mmDark.opacity(0.2), style: StrokeStyle(lineWidth: 1, lineCap: .round,  dash: [6, 5]))
                                 }.padding(.horizontal)
                                 .padding(.top)
                             

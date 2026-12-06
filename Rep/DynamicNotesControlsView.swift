@@ -186,6 +186,18 @@ struct DynamicRepControlsView: View {
                                 .frame(height: 25)
                                 .glassEffect(.regular))
                         
+                    case .mcpNotes(let notes):
+                        Text(notes.title ?? notes.content)
+                            .font(.system(size: 14))
+                            .fontWeight(.regular)
+                            .truncationMode(.tail)
+                            .lineLimit(1)
+                            .padding()
+
+                            .background(Capsule()
+                                .frame(height: 25)
+                                .glassEffect(.regular))
+
                     case .repDesktopTranscription(let desktopTranscriptionNotes):
                         Text(desktopTranscriptionNotes.fullNotes)
                             .font(.system(size: 14))
@@ -248,6 +260,7 @@ struct DynamicRepControlsView: View {
                                 break
                             }
                             storeSelectedHyperModeOption = hyperOption
+                            runSliderOperation()
                         }
                         
                     } else {
@@ -265,6 +278,7 @@ struct DynamicRepControlsView: View {
                                 break
                             }
                             storeSelectedOption = newOptionIndex
+                            runSliderOperation()
                         }
                     }
                 }.id(hyperToggleEnabled)
@@ -273,9 +287,6 @@ struct DynamicRepControlsView: View {
                     }
                 
                     .padding(.horizontal, 10)
-                    .onChange(of: hyperToggleEnabled) { runSliderOperation() }
-                    .onChange(of: storeSelectedOption) { runSliderOperation() }    ///defualt mode selected
-                    .onChange(of: storeSelectedHyperModeOption) { runSliderOperation() }   ///hyper mode selected
                 
                 HStack {
                     ForEach(hyperToggleEnabled ? dynamicNotesCoordinator.hyperModeOptions : dynamicNotesCoordinator.frequencyOptions, id: \.label) { opt in
@@ -296,7 +307,13 @@ struct DynamicRepControlsView: View {
                         
                         VStack(spacing: 10) {
                             HStack {
-                                HyperToggleCard(isPresented: .constant(true), hyperToggleEnabled: $hyperToggleEnabled).padding(.horizontal)
+                                HyperToggleCard(isPresented: .constant(true), hyperToggleEnabled: Binding(
+                                    get: { hyperToggleEnabled },
+                                    set: { enabled in
+                                        hyperToggleEnabled = enabled
+                                        runSliderOperation()
+                                    }
+                                )).padding(.horizontal)
                             }
                             Divider().padding(.horizontal).padding(.leading)
                             
@@ -326,14 +343,17 @@ struct DynamicRepControlsView: View {
                                     .padding(.leading)
                                 
                                 
-                                ClusterPickerView(clusterPicker: $picker)
-                                    .onChange(of: picker) {
+                                ClusterPickerView(clusterPicker: Binding(
+                                    get: { picker },
+                                    set: { selectedPicker in
+                                        picker = selectedPicker
                                         Task {
-                                            if await dynamicNotesCoordinator.updateNotesCluster(batchSize: picker.batchSize) {
+                                            if await dynamicNotesCoordinator.updateNotesCluster(batchSize: selectedPicker.batchSize) {
                                                 await Toast.shared.callToastOnPageLoad($showNotesSettingsToast)
                                             }
                                         }
                                     }
+                                ))
                                     .padding(.horizontal)
                             }.padding(.horizontal)
                           
@@ -343,10 +363,16 @@ struct DynamicRepControlsView: View {
                                 Menu {
                                     Button {
                                         notesOrder = .desc
+                                        Task {
+                                            await dynamicNotesCoordinator.updateNotesOrdering(ordering: .desc)
+                                        }
                                         
                                     } label: { Label("Descending", systemImage: "arrow.turn.right.down").foregroundStyle(Color.mmDark) }
                                     Button {
                                         notesOrder = .asc
+                                        Task {
+                                            await dynamicNotesCoordinator.updateNotesOrdering(ordering: .asc)
+                                        }
                                     } label: { Label("Ascending", systemImage: "arrow.turn.left.up").foregroundStyle(Color.mmDark) }
                                 } label: {
                                     ZStack {
@@ -357,10 +383,6 @@ struct DynamicRepControlsView: View {
                                             Text("Order").fontWeight(.semibold)
                                             Image(systemName: "arrow.up.arrow.down.circle.fill")
                                         }.foregroundStyle(Color.mmDark)
-                                    }
-                                }.onChange(of: notesOrder) { _,_ in
-                                    Task {
-                                        await dynamicNotesCoordinator.updateNotesOrdering(ordering: notesOrder)
                                     }
                                 }
                                 Spacer()

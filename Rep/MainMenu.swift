@@ -26,8 +26,9 @@ struct MainMenu: View {
     @Query var repMobileTranscriptions: [RepMobileTranscription]
     @Query var obsidianPages: [ObsidianPageTitle]
     @Query var googlePages: [GooglePageTitle]
+    @Query var mcpNotes: [McpNotes]
     
-    @AppStorage("desktop.pollingEnabled") private var isPollingEnabled = false
+    @AppStorage("desktop.pollingEnabled") private var isDesktopPollingEnabled = false
     
     @Binding var isUserAuthed: Bool
     
@@ -77,7 +78,9 @@ struct MainMenu: View {
     @ObservedObject private var AutoSync = SyncController.shared
     
     private func delete(pageID: [String]) async throws {
+
         let _ = try await supabaseDBClient.from("push_tokens_dev").delete().in("page_id", values: pageID).execute()
+        try await SupabaseClientManager.updateMcpDeliveryStatus(pageID: pageID)
         print("page ids here: \(pageID)")
     }
     
@@ -109,7 +112,7 @@ struct MainMenu: View {
     var mainMenuSources: [CombinedDataSource] {
         pageTitles.map{ .notionContent($0)} + openaiChat.map {.openaiChatContent($0)} +
         repDesktopTranscriptions.map { .repDesktopTranscription($0)} + repMobileTranscriptions.map { .repMobileTranscription($0)} +
-        obsidianPages.map { .obsidianPageTitle($0)} + googlePages.map { .googlePageTitle($0)}
+        obsidianPages.map { .obsidianPageTitle($0)} + googlePages.map { .googlePageTitle($0)} + mcpNotes.map { .mcpNotes($0)}
     }
     
     private var filteredMainMenuSources: [CombinedDataSource] {
@@ -132,8 +135,12 @@ struct MainMenu: View {
                     return false
                 }
             case .aiChatNotes:
-                if case .openaiChatContent = source { return true }
-                return false
+                switch source {
+                case .openaiChatContent, .mcpNotes:
+                    return true
+                default:
+                    return false
+                }
             }
         }
     }
@@ -242,6 +249,7 @@ struct MainMenu: View {
                             try context.delete(model: ObsidianPageContent.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
                             try context.delete(model: GooglePageTitle.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
                             try context.delete(model: GooglePageContent.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
+                            try context.delete(model: McpNotes.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
                             
                             
                             
@@ -357,7 +365,7 @@ struct MainMenu: View {
             }
         }
         
-        .onAppear {                     
+        .onAppear {
             if taskController == nil {
                 taskController = TaskController(pages: context, context: context)
             }
@@ -377,8 +385,16 @@ struct MainMenu: View {
         }
         
         .onAppear {
-            if isPollingEnabled {
+            if isDesktopPollingEnabled {
                 RepDesktopPoller.shared.startPollingNotes(context: context)
+            }
+        }
+        .task(id: isUserAuthed) {
+            guard isUserAuthed else { return }
+            do {
+                try await McpInboxPoller.shared.getQueuedMcpNotes(context: context)
+            } catch {
+                print("failed to run mcp polling:", ErrorDesc.taskError, error)
             }
         }
     }
