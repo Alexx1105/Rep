@@ -218,12 +218,21 @@ public final class SupabaseClientManager: ObservableObject {
         let session: Session = try await supabaseDBClient.auth.session
         guard !session.isExpired else { throw ErrorDesc.authTokenError }
         
-        let query = supabaseDBClient.from("mcp_notes_inbox").select().eq("user_id", value: session.user.id.uuidString.lowercased())
-            .eq("status", value: "ready")
+        let query = supabaseDBClient.from("mcp_notes_inbox").select().eq("user_id", value: session.user.id.uuidString.lowercased()).eq("status", value: "ready")
         if let noteID {
             _ = query.eq("id", value: noteID)
         }
         let notes: [McpNotesInbox] = try await query.order("created_at", ascending: true).limit(50).execute().value
         return notes
+    }
+
+    static func updateMcpDeliveryStatus(pageID: [String], sentAt: String? = nil) async throws {
+        let session = try await supabaseDBClient.auth.session
+        let query = try supabaseDBClient.from("mcp_notes_inbox").update(["status": "delivered"]).eq("user_id", value: session.user.id.uuidString.lowercased()).in("id", values: pageID).eq("status", value: "ready")
+        
+        if let sentAt {
+            _ = query.eq("sent_at", value: sentAt)
+        }
+        _ = try await query.execute()
     }
 }

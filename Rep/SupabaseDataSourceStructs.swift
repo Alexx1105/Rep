@@ -110,7 +110,7 @@ struct McpNotesInbox: Codable, Identifiable {
     let schedule: Schedule?
     let batch_size: Int?
     let ordering_mode: String?
-    let sent_at: Date
+    let sent_at: String
     
     struct Schedule: Codable {
         let interval_seconds: Int

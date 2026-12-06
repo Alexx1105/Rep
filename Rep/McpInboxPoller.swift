@@ -90,7 +90,9 @@ final class McpInboxPoller: ObservableObject {
                 
                 let coordinator = DynamicNotesCoordinator(dataSource: .mcpNotes(mcpContent))
                 McpNotesUpsert.retryUpsert(pageID: pageID, title: mcpContent.title ?? "", content: mcpNotesContent) {
-                    try await coordinator.applyMcpChanges(settings: settings)
+                    try await coordinator.applyMcpChanges(
+                        settings: settings, inboxID: notes.id.uuidString.lowercased(), sentAt: notes.sent_at
+                    )
                 }
             } catch {
                 print("failed to cache MCP inbox content locally", ErrorDesc.persistenceError, error)

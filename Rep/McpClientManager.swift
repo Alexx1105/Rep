@@ -70,7 +70,9 @@ class McpClientManager {
                     let decodedSettings = settings
                     McpNotesUpsert.retryUpsert(pageID: mcpContent.pageID, title: mcpContent.title ?? "", content: mcpNotesContent) {
                         if let decodedSettings {
-                            try await coordinator.applyMcpChanges(settings: decodedSettings)
+                            try await coordinator.applyMcpChanges(
+                                settings: decodedSettings, inboxID: decodeNotes.note_id, sentAt: decodeNotes.sent_at
+                            )
                         }
                     }
                     

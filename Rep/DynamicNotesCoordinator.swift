@@ -163,7 +163,20 @@ public final class DynamicNotesCoordinator: ObservableObject {
     }
     
     
-    func applyMcpChanges(settings: RepGptNotesSettings) async throws {
+    func applyMcpChanges(settings: RepGptNotesSettings, inboxID: String?, sentAt: String) async throws {
+        let deliveryDate = try (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(sentAt))
+            ?? Date.ISO8601FormatStyle().parse(sentAt)
+
+        try await McpSettingsPath.shared.applySettingsPath(pageID: dataSourceId, sentAt: deliveryDate) {
+            try await self.applyMcpSettings(settings: settings)
+        }
+
+        if let inboxID {
+            try await SupabaseClientManager.updateMcpDeliveryStatus(pageID: [inboxID], sentAt: sentAt)
+        }
+    }
+
+    private func applyMcpSettings(settings: RepGptNotesSettings) async throws {
         var intervalOption: Int?
         if let schedule = settings.schedule {
             guard let option = frequencyOptions.firstIndex(where: { $0.label != "Off" && $0.interval.totalSeconds == schedule.intervalSeconds }) else { throw ErrorDesc.intervalSchedulingError }
