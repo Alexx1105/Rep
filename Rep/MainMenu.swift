@@ -315,6 +315,9 @@ struct MainMenu: View {
                         GlassEffectContainer(spacing: 0) {
                             LazyVStack {
                                 Spacer()
+                                if mainMenuSources.isEmpty {
+                                    WalkthroughSuggestions()
+                                }
                                 ForEach(filteredMainMenuSources, id:\.id) { title in
                                     HStack(spacing: 20) {
                                         MainMenuDataSourceList(tabSlideOver: $tabSlideOver, deleteMultipleTabs: $deleteMultipleTabs, title: title)

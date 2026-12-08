@@ -16,6 +16,7 @@
 		B20F3ABE30B892BB00BAA29D /* McpClientManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3ABC30B890C100BAA29D /* McpClientManager.swift */; };
 		B20F3AC030B89B5E00BAA29D /* McpClientStructs.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3ABF30B89B5800BAA29D /* McpClientStructs.swift */; };
 		B20F3AC630BC9EE700BAA29D /* McpInboxPoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3AC430BC9A7700BAA29D /* McpInboxPoller.swift */; };
+		B20F3AEE30C5F16E00BAA29D /* walkthroughCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3AED30C5F14D00BAA29D /* walkthroughCards.swift */; };
 		B212332B2F96AAF2001F39D1 /* ChatHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = B212332A2F96AAD0001F39D1 /* ChatHelpers.swift */; };
 		B21427D92F38FB9200D86624 /* SyncController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B21427D82F38FB9200D86624 /* SyncController.swift */; };
 		B2177BB12CBB3DA500DDF4E7 /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2177BAE2CBB3DA500DDF4E7 /* AuthView.swift */; };
@@ -152,6 +153,7 @@
 		B20F3ABC30B890C100BAA29D /* McpClientManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = McpClientManager.swift; sourceTree = "<group>"; };
 		B20F3ABF30B89B5800BAA29D /* McpClientStructs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = McpClientStructs.swift; sourceTree = "<group>"; };
 		B20F3AC430BC9A7700BAA29D /* McpInboxPoller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = McpInboxPoller.swift; sourceTree = "<group>"; };
+		B20F3AED30C5F14D00BAA29D /* walkthroughCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = walkthroughCards.swift; sourceTree = "<group>"; };
 		B212332A2F96AAD0001F39D1 /* ChatHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatHelpers.swift; sourceTree = "<group>"; };
 		B21427D82F38FB9200D86624 /* SyncController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncController.swift; sourceTree = "<group>"; };
 		B2177BAE2CBB3DA500DDF4E7 /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthView.swift; sourceTree = "<group>"; };
@@ -384,6 +386,7 @@
 		B3ED98CF4BC35A3484ED0C10 /* UIComponents */ = {
 			isa = PBXGroup;
 			children = (
+				B20F3AED30C5F14D00BAA29D /* walkthroughCards.swift */,
 				B20F39E030B1292100BAA29D /* ChatHistoryDrawer.swift */,
 				B20148D93098168100B4B2BA /* CategoryTabs.swift */,
 				B2AEBC3E3072BBAE0067549B /* ProviderPluginTabs.swift */,
@@ -635,6 +638,7 @@
 				B2B837C72BCB102F00BBC748 /* RepApp.swift in Sources */,
 				B2AEBC3D3072AA340067549B /* ImportProviderPluginList.swift in Sources */,
 				B2E40A942F7E130100D32ECE /* ErrorDesc.swift in Sources */,
+				B20F3AEE30C5F16E00BAA29D /* walkthroughCards.swift in Sources */,
 				B2FF4B972CCD5C3A00A26EC7 /* ImportPageView.swift in Sources */,
 				B24EBC8A2E463F3C00E7FB01 /* DynamicRepTest.swift in Sources */,
 				B2A2C73D302CE71F000D6977 /* PolledDesktopNotesPopover.swift in Sources */,
