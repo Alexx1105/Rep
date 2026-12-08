@@ -64,7 +64,6 @@ struct MainMenu: View {
         .frame(height: 80)
         .allowsHitTesting(false)
     }
-    
     @State private var loading = false
     @State private var didLoad = false
     @State private var tabSlideOver = false
@@ -343,6 +342,11 @@ struct MainMenu: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.mmBackground)
+        .background {
+            if isUserAuthed {
+                newFeatureSheet()
+            }
+        }
         .navigationBarBackButtonHidden()
         .onChange(of: selectedFilterCategory) { _, category in
             UserDefaults.standard.set(category.rawValue, forKey: "selectedFilterCategory")

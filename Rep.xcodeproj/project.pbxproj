@@ -17,6 +17,8 @@
 		B20F3AC030B89B5E00BAA29D /* McpClientStructs.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3ABF30B89B5800BAA29D /* McpClientStructs.swift */; };
 		B20F3AC630BC9EE700BAA29D /* McpInboxPoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3AC430BC9A7700BAA29D /* McpInboxPoller.swift */; };
 		B20F3AEE30C5F16E00BAA29D /* walkthroughCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3AED30C5F14D00BAA29D /* walkthroughCards.swift */; };
+		B20F3AF030C79ED900BAA29D /*  newFeaturesPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3AEF30C79ED000BAA29D /*  newFeaturesPopover.swift */; };
+		B20F3AF230C79ED900BAA29D /* Rep-MCP-Demo-4K-Upscaled.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = B20F3AF130C79ED900BAA29D /* Rep-MCP-Demo-4K-Upscaled.mp4 */; };
 		B212332B2F96AAF2001F39D1 /* ChatHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = B212332A2F96AAD0001F39D1 /* ChatHelpers.swift */; };
 		B21427D92F38FB9200D86624 /* SyncController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B21427D82F38FB9200D86624 /* SyncController.swift */; };
 		B2177BB12CBB3DA500DDF4E7 /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2177BAE2CBB3DA500DDF4E7 /* AuthView.swift */; };
@@ -154,6 +156,8 @@
 		B20F3ABF30B89B5800BAA29D /* McpClientStructs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = McpClientStructs.swift; sourceTree = "<group>"; };
 		B20F3AC430BC9A7700BAA29D /* McpInboxPoller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = McpInboxPoller.swift; sourceTree = "<group>"; };
 		B20F3AED30C5F14D00BAA29D /* walkthroughCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = walkthroughCards.swift; sourceTree = "<group>"; };
+		B20F3AEF30C79ED000BAA29D /*  newFeaturesPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = " newFeaturesPopover.swift"; sourceTree = "<group>"; };
+		B20F3AF130C79ED900BAA29D /* Rep-MCP-Demo-4K-Upscaled.mp4 */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Rep-MCP-Demo-4K-Upscaled.mp4"; path = "Resources/Rep-MCP-Demo-4K-Upscaled.mp4"; sourceTree = "<group>"; };
 		B212332A2F96AAD0001F39D1 /* ChatHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatHelpers.swift; sourceTree = "<group>"; };
 		B21427D82F38FB9200D86624 /* SyncController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncController.swift; sourceTree = "<group>"; };
 		B2177BAE2CBB3DA500DDF4E7 /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthView.swift; sourceTree = "<group>"; };
@@ -368,6 +372,7 @@
 				B254B0F72D6A1D2F00A0541F /* Rep.entitlements */,
 				B248E14F2CE052DF005B9649 /* Info.plist */,
 				B2B837CA2BCB103000BBC748 /* Assets.xcassets */,
+				B20F3AF130C79ED900BAA29D /* Rep-MCP-Demo-4K-Upscaled.mp4 */,
 				B2AEBC433073255F0067549B /* PluginAppProviders */,
 			);
 			path = Rep;
@@ -386,6 +391,7 @@
 		B3ED98CF4BC35A3484ED0C10 /* UIComponents */ = {
 			isa = PBXGroup;
 			children = (
+				B20F3AEF30C79ED000BAA29D /*  newFeaturesPopover.swift */,
 				B20F3AED30C5F14D00BAA29D /* walkthroughCards.swift */,
 				B20F39E030B1292100BAA29D /* ChatHistoryDrawer.swift */,
 				B20148D93098168100B4B2BA /* CategoryTabs.swift */,
@@ -554,6 +560,7 @@
 				B26D98A92EE26CDB003DEA64 /* StoreKitTestCertificate.cer in Resources */,
 				B2D362FF2E2C856400C3012C /* .gitignore in Resources */,
 				B2B837CB2BCB103000BBC748 /* Assets.xcassets in Resources */,
+				B20F3AF230C79ED900BAA29D /* Rep-MCP-Demo-4K-Upscaled.mp4 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -601,6 +608,7 @@
 				B359F1882320AC1AE6D0A4F2 /* SliderView.swift in Sources */,
 				B37F900F71ED3C744896BDF7 /* PaymentMenuSheet.swift in Sources */,
 				B304C27FAA75682CFAB44F27 /* NotesControlToggles.swift in Sources */,
+				B20F3AF030C79ED900BAA29D /*  newFeaturesPopover.swift in Sources */,
 				B3E950182E81E708D3CF019B /* SkeletonLoader.swift in Sources */,
 				B3D4AC5EF86FC9B7FB78B9AA /* ToastNotification.swift in Sources */,
 				B242F85730A94A710059FF5C /* FoundationModelsHelpers.swift in Sources */,
