@@ -11,9 +11,9 @@ import UIKit
 
 
 struct newFeatureSheet: View  {
-    @State private var isPresented = false
+    @State private var isPresented = true
     @AppStorage("hasSeenWhatsNewMCP") private var hasSeenWhatsNew = false
-
+    
     var body: some View {
         Color.clear
             .frame(width: 0, height: 0)
@@ -31,16 +31,16 @@ struct newFeatureSheet: View  {
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(Color.mmDark)
                             .padding(.vertical)
-
+                        
                         Spacer()
-
+                        
                         Button {
                             isPresented = false
                         } label: {
                             ZStack {
                                 Circle().fill(Color.clear).glassEffect(.regular)
                                     .frame(width: 35, height: 35)
-
+                                
                                 Image(systemName: "xmark")
                                     .foregroundStyle(Color.mmDark)
                                     .font(.system(size: 16))
@@ -48,11 +48,12 @@ struct newFeatureSheet: View  {
                         }
                         .accessibilityLabel("Close")
                     }.padding(.horizontal)
-
+                        .padding(.vertical, 2)
+                    
                     Group {
                         if let url = Bundle.main.url(forResource: "Rep-MCP-Demo-4K-Upscaled", withExtension: "mp4") {
                             LoopingDemoVideo(url: url)
-                                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: 50, style: .continuous))
                                 .ignoresSafeArea()
                                 .accessibilityLabel("Rep MCP demo")
                         } else {

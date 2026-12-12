@@ -3,6 +3,7 @@
  and trasncription notes defined here */
 import SwiftUI
 import Foundation
+import KimchiKit
 
 
 
@@ -14,9 +15,7 @@ struct AINotesContentView: View {
     private var lines: [String] {
         text.components(separatedBy: .newlines).compactMap { line in
             let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-            let content = stripsLeadingBullets
-                ? trimmed.replacingOccurrences(of: #"^(?:•[ \t]*)+"#, with: "", options: .regularExpression)
-                : rendersMarkdown ? trimmed : line
+            let content = stripsLeadingBullets ? trimmed.replacingOccurrences(of: #"^(?:•[ \t]*)+"#, with: "", options: .regularExpression) : rendersMarkdown ? trimmed : line
             return trimmed.isEmpty || content.isEmpty ? nil : content
         }
     }
@@ -29,8 +28,7 @@ struct AINotesContentView: View {
     }
 
     private func markdownText(_ content: String) -> Text {
-        let formatted = try? AttributedString(markdown: content, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
-        return Text(formatted ?? AttributedString(content))
+        Text(InlineMarkdown.parse(content))
     }
 
     private func bullet(_ text: Text) -> some View {

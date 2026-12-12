@@ -21,86 +21,31 @@ struct AppLogo: View {
     }
 }
 
-
 struct DynamicRepLiveActivity: Widget {
+    var rendersMarkdown = true
     
     enum CodingKeys: String, CodingKey {
         case plainText = "plain_text"
         case userContentPage
     }
     
+    
     var body: some WidgetConfiguration {
-        
         ActivityConfiguration(for: DynamicRepAttributes.self) { context in
-            VStack(alignment: .leading, spacing: 5) {
-                ZStack {
-                    HStack {
-                        Text(context.state.plainText)
-                            .padding(.vertical, 4)
-                            .padding(.horizontal)
-                            .frame(maxWidth: 130)
-                            .fontWeight(.regular)
-                            .lineLimit(1)
-                            .font(.system(size: 14)).fontDesign(.rounded)
-                            .foregroundStyle(Color.intervalBlue)
-                            .background(Capsule().foregroundStyle(Color.intervalBlue).opacity(0.2))
-                            .padding(.top)
-                        
-                        if let url = context.attributes.notesSettingsURL {
-                            Link(destination: url) {
-                                Image(systemName: "clock.arrow.trianglehead.2.counterclockwise.rotate.90")
-                                    .foregroundStyle(Color.mmBackground)
-                                    .frame(width: 52, height: 35)
-                                    .background {
-                                        Capsule().foregroundStyle(Color.kimchilabs.opacity(0.8))
-                                    }
-                                    .contentShape(Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Open this page’s note settings")
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                            .padding(.top)
-                            .padding(.trailing)
-                            
-                        }
-                    }.padding(.bottom, 5)
-                }.padding(.leading)
-                    .zIndex(1)
+            ViewThatFits(in: .vertical) {
                 
-                HStack {
-                    ZStack {
-                        let contentArray: [String] = context.state.userContentPage
-                        let array = contentArray.compactMap { $0 }
-                        let content = array.joined(separator: "\n")
-                        Text(content)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .fontWeight(.regular)
-                            .font(.system(size: 14)).fontDesign(.rounded)
-                            .lineSpacing(2)
-                            .lineLimit(5)
-                            .minimumScaleFactor(0.9)
-                            .padding(.vertical, 2)
-                        
-                    }
-                }.padding(.horizontal)
-                    .padding(.top, 3)
-                    .padding(.bottom)
-                    .frame(maxWidth: .infinity)
-                    .background {
-                        VStack(spacing: 0) {
-                            LinearGradient(
-                                colors: [.clear, Color.mmBackground],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                            .frame(height: 18)
-                            Color.mmBackground
-                        }
-                        .padding(.top, -14)
-                    }.zIndex(0)
+                if rendersMarkdown {
+                    card(title: context.state.plainText, settingsURL: context.attributes.notesSettingsURL,
+                         lines: context.state.userContentPage, compact: true, showsFencedCode: true)
+                    .fixedSize(horizontal: false, vertical: false)
+                    
+                } else {
+                    card(title: context.state.plainText, settingsURL: context.attributes.notesSettingsURL,
+                         lines: context.state.userContentPage, compact: false)
+                    .fixedSize(horizontal: true, vertical: true)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: 160, alignment: .topLeading)
             .activityBackgroundTint(Color.black)
             .activitySystemActionForegroundColor(Color.black)
             
@@ -125,7 +70,8 @@ struct DynamicRepLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.center) {}    ///Empty for now
                 
                 DynamicIslandExpandedRegion(.trailing) {
-                    VStack(alignment: .trailing) {
+                    HStack(alignment: .center) {
+                        Spacer(minLength: 80)
                         if let url = context.attributes.notesSettingsURL {
                             Link(destination: url) {
                                 Image(systemName: "clock.arrow.trianglehead.2.counterclockwise.rotate.90")
@@ -140,33 +86,21 @@ struct DynamicRepLiveActivity: Widget {
                             .accessibilityLabel("Open this page’s note settings")
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 2)
-                            .padding(.leading, 52)
+                      
                         }
                     }
                 }
                 
                 DynamicIslandExpandedRegion(.bottom) {
-                    ZStack(alignment: .topLeading) {
-                        Rectangle()
-                            .frame(maxWidth: .infinity)
-                            .foregroundStyle(Color.mmBackground).opacity(0.8)
-                        
-                        let contentArray: [String] = context.state.userContentPage
-                        let array = contentArray.compactMap { $0 }
-                        let content = array.joined(separator: "\n")
-                        Text(content)
-                            .fontWeight(.regular)
-                            .font(.system(size: 14)).fontDesign(.rounded)
-                            .multilineTextAlignment(.leading)
-                            .minimumScaleFactor(0.9)
-                            .foregroundStyle(Color.white)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .lineLimit(5)
-                            .padding(.horizontal, 5)
-                            .padding(.leading, 20)
-                            .padding(.trailing)
-                            .padding(.vertical, 3)
-                            .padding(.bottom)
+                    ExpandedIslandNoteView(
+                        lines: context.state.userContentPage,
+                        rendersMarkdown: rendersMarkdown
+                    )
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 8)
+                    .background {
+                        NoteBodyGradient()
+                            .ignoresSafeArea(.container, edges: [.bottom, .leading, .trailing])
                     }
                 }
             } compactLeading: {
@@ -175,12 +109,12 @@ struct DynamicRepLiveActivity: Widget {
                 HStack {
                     ZStack {
                         Capsule()
-                            .foregroundStyle(Color.intervalBlue)
-                            .opacity(0.3)
+                            .foregroundStyle(Color.white)
+                            .opacity(0.8)
                         
                         Text(context.state.plainText)
                             .fontWeight(.medium)
-                            .foregroundStyle(Color.intervalBlue)
+                            .foregroundStyle(Color.black)
                             .minimumScaleFactor(0.9)
                             .padding(.horizontal, 5)
                             .lineLimit(1)
@@ -203,11 +137,69 @@ extension DynamicRepAttributes {
 }
 
 extension DynamicRepAttributes.ContentState {
+    fileprivate static var markdownDividerExample: Self {
+        Self(
+            plainText: "Divider test",
+            userContentPage: [
+                "**Recall:** Close your notes.",
+                "Write down one key idea.",
+                "",
+                "---",
+                "",
+                "**Check:** Compare it with your notes.",
+                "*Fix* anything you missed.",
+                "",
+                "---",
+                "",
+                "**Repeat:** Try again tomorrow."
+            ]
+        )
+    }
+    
+    fileprivate static var denseMarkdownExample: Self {
+        Self(
+            plainText: "Dense divider test",
+            userContentPage: [
+                "**Recall:** Close your notes and explain the main idea in your own words.",
+                "Write down one example from the lecture and why it matters.",
+                "",
+                "---",
+                "",
+                "**Check:** Compare your answer with the notes and mark one detail you missed.",
+                "*Fix it:* Rewrite that detail as a question you can answer tomorrow.",
+                "",
+                "---",
+                "",
+                "**Repeat:** Practice again in `1 day`, then revisit the hardest question."
+            ]
+        )
+    }
+    
+    fileprivate static var markdownWrappingExample: Self {
+        Self(
+            plainText: "Wrapping test",
+            userContentPage: [
+                "**Active recall:** Close your notes and explain the main idea in your own words. Then check what you missed and turn that detail into a question for tomorrow."
+            ]
+        )
+    }
+
+    fileprivate static var markdownExample: Self {
+        Self(
+            plainText: "Markdown review",
+            userContentPage: [
+                "**Active recall:** Test yourself before rereading.",
+                "*Try it:* Explain the idea in one sentence.",
+                "Use `1 day` as your first review interval."
+            ]
+        )
+    }
+    
     fileprivate static var titleName: DynamicRepAttributes.ContentState {
         DynamicRepAttributes.ContentState(
             plainText: "Biology review",
             userContentPage: [
-                "Photosynthesis converts light energy into chemical energy stored in glucose."
+                "Plants use sunlight to turn water and carbon dioxide into sugars. Those sugars store energy the plant can use to grow, and oxygen is released along the way."
             ]
         )
     }
@@ -220,10 +212,13 @@ extension DynamicRepAttributes.ContentState {
                 "Light-dependent reactions produce ATP and NADPH.",
                 "The Calvin cycle uses them to build glucose",
                 "Light-dependent reactions produce ATP and NADPH.",
+                "Light-dependent reactions produce ATP and NADPH.",
             ]
         )
     }
 }
+
+
 
 #Preview("Lock Screen", as: .content, using: DynamicRepAttributes.preview) {
     DynamicRepLiveActivity()
@@ -242,6 +237,34 @@ extension DynamicRepAttributes.ContentState {
 #Preview("Dynamic Island Compact", as: .dynamicIsland(.compact), using: DynamicRepAttributes.preview) {
     DynamicRepLiveActivity()
 } contentStates: {
+    DynamicRepAttributes.ContentState(plainText: "Biology", userContentPage: [])
     DynamicRepAttributes.ContentState.titleName
-    DynamicRepAttributes.ContentState.contentBody
+    DynamicRepAttributes.ContentState(plainText: "Cellular respiration and energy", userContentPage: [])
+}
+
+#Preview("Markdown · Lock Screen", as: .content, using: DynamicRepAttributes.preview) {
+    DynamicRepLiveActivity(rendersMarkdown: true)
+} contentStates: {
+    DynamicRepAttributes.ContentState.markdownWrappingExample
+    DynamicRepAttributes.ContentState.markdownExample
+    DynamicRepAttributes.ContentState.markdownDividerExample
+    DynamicRepAttributes.ContentState.denseMarkdownExample
+    DynamicRepAttributes.ContentState(
+        plainText: "Swift review",
+        userContentPage: [
+            "Double each value with `map`.",
+            "```swift",
+            "let values = [1, 2, 3]",
+            "let doubled = values.map { $0 * 2 }",
+            "```"
+        ]
+    )
+}
+
+#Preview("Markdown · Dynamic Island", as: .dynamicIsland(.expanded), using: DynamicRepAttributes.preview) {
+    DynamicRepLiveActivity(rendersMarkdown: true)
+} contentStates: {
+    DynamicRepAttributes.ContentState.markdownExample
+    DynamicRepAttributes.ContentState.markdownDividerExample
+    DynamicRepAttributes.ContentState.denseMarkdownExample
 }
