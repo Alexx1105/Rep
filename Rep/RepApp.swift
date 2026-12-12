@@ -105,6 +105,7 @@ struct RepApp: App {
     
     @State private var isPresented: Bool = false
     @State private var isCheckingSession = true
+    @State private var isMcpPaymentRequired = false
     @State private var notesSettingsRoute: NotesSettingsRoute?
     @State private var pushTokenManager = PushTokenManager()
     
@@ -127,7 +128,12 @@ struct RepApp: App {
                     }
                     PolledDesktopNotesPopover(isPresented: $desktopNotesPoller.didPollerReturnDesktopNotes)
                 }
-            }.task(id: isUserAuthed) {
+                UpgradePlanAlertSheet(isPresented: $isMcpPaymentRequired, onDismiss: {})
+            }
+            .onAppear {
+                McpInboxPoller.shared.onPaymentRequired = { isMcpPaymentRequired = true }
+            }
+            .task(id: isUserAuthed) {
                 guard isUserAuthed else {
                     pushTokenManager.task?.cancel()
                     pushTokenManager.task = nil
@@ -158,7 +164,9 @@ struct RepApp: App {
             .task(id: isUserAuthed) {
                 guard isUserAuthed else { return }
                 do {
-                    try await McpClientManager().supabaseRealtimeListener(context: AppCentralContainer.shared.mainContext)
+                    let mcpClient = McpClientManager()
+                    mcpClient.onPaymentRequired = { isMcpPaymentRequired = true }
+                    try await mcpClient.supabaseRealtimeListener(context: AppCentralContainer.shared.mainContext)
                    
                 } catch {
                     print("MCP realtime listener failed:", ErrorDesc.callsiteError, error)
@@ -205,6 +213,7 @@ struct RepApp: App {
             }
             .onChange(of: isUserAuthed) { _, signedIn in
                 if !signedIn {
+                    isMcpPaymentRequired = false
                     notesSettingsRoute = nil
                     notifications.pendingMcpNoteID = nil
                 }

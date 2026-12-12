@@ -19,6 +19,7 @@
 		B20F3AEE30C5F16E00BAA29D /* WalkthroughCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3AED30C5F14D00BAA29D /* WalkthroughCards.swift */; };
 		B20F3AF030C79ED900BAA29D /*  NewFeaturesPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3AEF30C79ED000BAA29D /*  NewFeaturesPopover.swift */; };
 		B20F3AF230C79ED900BAA29D /* Rep-MCP-Demo-4K-Upscaled.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = B20F3AF130C79ED900BAA29D /* Rep-MCP-Demo-4K-Upscaled.mp4 */; };
+		B20F3B1B30CDC89D00BAA29D /* PaymentStoreMcpAccessManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3B1A30CDC88C00BAA29D /* PaymentStoreMcpAccessManager.swift */; };
 		B212332B2F96AAF2001F39D1 /* ChatHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = B212332A2F96AAD0001F39D1 /* ChatHelpers.swift */; };
 		B21427D92F38FB9200D86624 /* SyncController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B21427D82F38FB9200D86624 /* SyncController.swift */; };
 		B2177BB12CBB3DA500DDF4E7 /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2177BAE2CBB3DA500DDF4E7 /* AuthView.swift */; };
@@ -158,6 +159,7 @@
 		B20F3AED30C5F14D00BAA29D /* WalkthroughCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkthroughCards.swift; sourceTree = "<group>"; };
 		B20F3AEF30C79ED000BAA29D /*  NewFeaturesPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = " NewFeaturesPopover.swift"; sourceTree = "<group>"; };
 		B20F3AF130C79ED900BAA29D /* Rep-MCP-Demo-4K-Upscaled.mp4 */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Rep-MCP-Demo-4K-Upscaled.mp4"; path = "Resources/Rep-MCP-Demo-4K-Upscaled.mp4"; sourceTree = "<group>"; };
+		B20F3B1A30CDC88C00BAA29D /* PaymentStoreMcpAccessManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentStoreMcpAccessManager.swift; sourceTree = "<group>"; };
 		B212332A2F96AAD0001F39D1 /* ChatHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatHelpers.swift; sourceTree = "<group>"; };
 		B21427D82F38FB9200D86624 /* SyncController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncController.swift; sourceTree = "<group>"; };
 		B2177BAE2CBB3DA500DDF4E7 /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthView.swift; sourceTree = "<group>"; };
@@ -330,6 +332,7 @@
 				B2575D0C2EE120D900B82793 /* PaymentStore.swift */,
 				B2BBED3930315DBC00526E22 /* PaymentStoreBillingStructs.swift */,
 				B2BBED483032A6D600526E22 /* PaymentStoreCreditsManager.swift */,
+				B20F3B1A30CDC88C00BAA29D /* PaymentStoreMcpAccessManager.swift */,
 				B29A1209303B4C48000A0031 /* PaymentPricingCoordinator.swift */,
 				B2C434E92FEF68F600C528CB /* UIAnimations.swift */,
 				B2F82DAB2E9F32F400006533 /* UIComponentsGlobal.swift */,
@@ -596,6 +599,7 @@
 				B20F39E130B1292900BAA29D /* ChatHistoryDrawer.swift in Sources */,
 				B20F3AC030B89B5E00BAA29D /* McpClientStructs.swift in Sources */,
 				B2AEBC113069D1A80067549B /* DynamicNotesStructs.swift in Sources */,
+				B20F3B1B30CDC89D00BAA29D /* PaymentStoreMcpAccessManager.swift in Sources */,
 				B2575D0D2EE120E200B82793 /* PaymentStore.swift in Sources */,
 				B235698F3043CDAC00D5EA99 /* UpgradePlanAlertSheet.swift in Sources */,
 				B206A73F2FB8E4A900906CB3 /* combinedDataSources.swift in Sources */,
