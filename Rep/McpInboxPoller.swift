@@ -69,8 +69,9 @@ final class McpInboxPoller: ObservableObject {
             let settings = RepGptNotesSettings(schedule: mcpSchedule, batchSize: mcpBatchSize, orderingMode: mcpOrderingMode)
             
             do {
-                guard try await McpAccessManager.shared.userCanImport(pageID: pageID) else {
-                    onPaymentRequired?()
+                guard try await McpAccessManager.shared.userCanImport(
+                    pageID: pageID, onPaymentRequired: onPaymentRequired
+                ) else {
                     continue
                 }
 

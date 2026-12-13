@@ -30,8 +30,12 @@ final class McpAccessManager {
         return McpImportAccessState(hasPaidAccess: paymentStore.hasPaidAccess, lifetimeImportCount: importCount)
     }
     
-    func userCanImport(pageID: String) async throws -> Bool {
+    func userCanImport(pageID: String, onPaymentRequired: (() -> Void)?) async throws -> Bool {
         let accessStatus = try await loadAccessStatus(pageID)
-        return accessStatus.hasPaidAccess || accessStatus.lifetimeImportCount < 1
+        guard accessStatus.hasPaidAccess || accessStatus.lifetimeImportCount < 1 else {
+            onPaymentRequired?()
+            return false
+        }
+        return true
     }
 }

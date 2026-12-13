@@ -11,7 +11,7 @@ import UIKit
 
 
 struct newFeatureSheet: View  {
-    @State private var isPresented = true
+    @State private var isPresented = false
     @AppStorage("hasSeenWhatsNewMCP") private var hasSeenWhatsNew = false
     
     var body: some View {
@@ -22,9 +22,7 @@ struct newFeatureSheet: View  {
                     isPresented = true
                 }
             }
-            .sheet(isPresented: $isPresented, onDismiss: {
-                hasSeenWhatsNew = true
-            }) {
+            .sheet(isPresented: $isPresented) {
                 VStack {
                     HStack {
                         Text("Whats new in Rep  🎉")
@@ -63,6 +61,9 @@ struct newFeatureSheet: View  {
                     .presentationDetents([.fraction(0.7)])
                     .presentationCornerRadius(28)
                     .presentationDragIndicator(.hidden)
+                }
+                .onAppear {
+                    hasSeenWhatsNew = true
                 }
             }
     }

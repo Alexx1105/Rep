@@ -108,7 +108,7 @@ struct RepApp: App {
     @State private var isMcpPaymentRequired = false
     @State private var notesSettingsRoute: NotesSettingsRoute?
     @State private var pushTokenManager = PushTokenManager()
-    
+
     var body: some Scene {
         WindowGroup {
             ZStack {

@@ -48,8 +48,9 @@ class McpClientManager {
                 }
                 
                 do {
-                    guard try await McpAccessManager.shared.userCanImport(pageID: pageID) else {
-                        onPaymentRequired?()
+                    guard try await McpAccessManager.shared.userCanImport(
+                        pageID: pageID, onPaymentRequired: onPaymentRequired
+                    ) else {
                         continue
                     }
 
