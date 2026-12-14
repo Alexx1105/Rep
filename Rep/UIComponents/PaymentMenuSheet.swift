@@ -13,6 +13,7 @@ struct PaymentMenuCard: View {
     let coordinator = PaymentPricingCoordinator.shared
     
     private let repFreeFeatures = ["Unlimited Notion page imports",
+                                   "1 free MCP import",
                                    "3 lifetime AI credits(3 AI generations)",
                                    "60 minutes of audio transcription — one time"]
     
@@ -21,6 +22,7 @@ struct PaymentMenuCard: View {
         "Up to 4 hours of audio transcription",
         "Use credits for Rep AI chat, card generation, and audio transcription",
         "Notion Auto Sync access",
+        "Ongoing MCP note imports",
         "Credits refresh every billing month"
     ]
     
@@ -29,6 +31,7 @@ struct PaymentMenuCard: View {
         "Up to 16 hours of audio transcription",
         "4× the AI credits included with Rep Pro",
         "Use credits for Rep AI chat, card generation, and audio transcription",
+        "Ongoing MCP note imports",
         "Credits refresh every billing month"
     ]
     
@@ -70,7 +73,7 @@ struct PaymentMenuCard: View {
                     .tabViewStyle(.page(indexDisplayMode: .never))
                 }
                 .padding(.top)
-                .presentationDetents([.fraction(0.7)])
+                .presentationDetents([.fraction(0.8)])
                 .alert("Purchase unavailable", isPresented: Binding(
                     get: { paymentError != nil },
                     set: { if !$0 { paymentError = nil } }

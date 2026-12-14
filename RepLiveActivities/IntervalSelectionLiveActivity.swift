@@ -86,25 +86,21 @@ struct IntervalLiveActivity: Widget {
 
 
 
-//extension IntervalLiveActivityAttributes {
-//    fileprivate static var preview: IntervalLiveActivityAttributes {
-//        IntervalLiveActivityAttributes()
-//
-//    }
-//}
-//
-//extension IntervalLiveActivityAttributes.ContentState {
-//    fileprivate static var titleInterval: IntervalLiveActivityAttributes.ContentState {
-//        IntervalLiveActivityAttributes.ContentState(plainText: "")
-//
-//    }
-//}
-//
-//#Preview("Notification", as: .content, using: IntervalLiveActivityAttributes.preview) {
-//    IntervalLiveActivity()
-//} contentStates: {
-//    IntervalLiveActivityAttributes.ContentState.titleInterval
-//}
-//
-//
+extension IntervalLiveActivityAttributes {
+    fileprivate static var preview: IntervalLiveActivityAttributes {
+        IntervalLiveActivityAttributes()
 
+    }
+}
+
+extension IntervalLiveActivityAttributes.ContentState {
+    fileprivate static var titleInterval: IntervalLiveActivityAttributes.ContentState {
+        IntervalLiveActivityAttributes.ContentState(plainText: "Biology review", selectedInterval: "15m")
+    }
+}
+
+#Preview("Interval Selection · Compact", as: .dynamicIsland(.compact), using: IntervalLiveActivityAttributes.preview) {
+    IntervalLiveActivity()
+} contentStates: {
+    IntervalLiveActivityAttributes.ContentState.titleInterval
+}

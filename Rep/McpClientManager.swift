@@ -12,6 +12,8 @@ import SwiftData
 
 @MainActor
 class McpClientManager {
+    var onPaymentRequired: (() -> Void)?
+
     func supabaseRealtimeListener(context: ModelContext) async throws {
         let session: Session = try await supabaseDBClient.auth.session
         let userID: String = session.user.id.uuidString.lowercased()
@@ -46,6 +48,12 @@ class McpClientManager {
                 }
                 
                 do {
+                    guard try await McpAccessManager.shared.userCanImport(
+                        pageID: pageID, onPaymentRequired: onPaymentRequired
+                    ) else {
+                        continue
+                    }
+
                     let existingNote = FetchDescriptor<McpNotes>(predicate: #Predicate { $0.pageID == pageID })
                     let mcpContent: McpNotes
                     if let existingContent = try context.fetch(existingNote).first {

@@ -1,5 +1,6 @@
 import Foundation
 import Supabase
+import SwiftData
 import Testing
 @testable import Rep
 
@@ -16,52 +17,71 @@ struct McpClientManagerTests {
         return record
     }
 
-    private func stream(_ messages: [[String: AnyJSON]]) -> AsyncStream<[String: AnyJSON]> {
-        AsyncStream { continuation in
-            for message in messages { continuation.yield(message) }
-            continuation.finish()
-        }
+    private func decode(_ payload: [String: AnyJSON]) throws -> RepGptNotesPayload {
+        try JSONDecoder().decode(RepGptNotesPayload.self, from: JSONEncoder().encode(payload))
     }
 
     @Test func emptyStreamCompletes() async throws {
-        try await McpClientManager().decodeServerPayload(broadcast: stream([]))
+        let container = try ModelContainer(for: McpNotes.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let stream = AsyncStream<[String: AnyJSON]> { $0.finish() }
+        try await McpClientManager().decodeServerPayload(broadcast: stream, userID: "test-user", context: container.mainContext)
     }
 
-    // These fixtures use the expected server wire format, including sent_at.
-    // A thrown decoding error is a failure, not an expected success.
-    @Test func acceptsPlainNoteWithSnakeCaseTimestamp() async throws {
-        try await McpClientManager().decodeServerPayload(broadcast: stream([payload()]))
+    @Test func secondFreeImportRequestsPaymentSheet() async throws {
+        var lifetimeImportCount = 0
+        let accessManager = McpAccessManager { _ in
+            McpImportAccessState(hasPaidAccess: false, lifetimeImportCount: lifetimeImportCount)
+        }
+        var paymentSheetPresentationCount = 0
+        let onPaymentRequired = { paymentSheetPresentationCount += 1 }
+
+        let firstImportAllowed = try await accessManager.userCanImport(
+            pageID: "first-page", onPaymentRequired: onPaymentRequired
+        )
+        #expect(firstImportAllowed)
+        #expect(paymentSheetPresentationCount == 0)
+
+        lifetimeImportCount = 1
+        let secondImportAllowed = try await accessManager.userCanImport(
+            pageID: "second-page", onPaymentRequired: onPaymentRequired
+        )
+        #expect(!secondImportAllowed)
+        #expect(paymentSheetPresentationCount == 1)
     }
 
-    @Test func acceptsMissingOptionalTitle() async throws {
-        try await McpClientManager().decodeServerPayload(broadcast: stream([payload(title: nil)]))
+    @Test func acceptsPlainNoteWithSnakeCaseTimestamp() throws {
+        let note = try decode(payload())
+        #expect(note.sent_at == "2026-11-28T16:00:00Z")
+        #expect(note.content == "REP-MCP-UNIT-TEST")
     }
 
-    @Test func acceptsMarkdownAndUnicode() async throws {
-        var note = payload(content: "# Notes\n\n- Café ☕️\n- 你好")
-        note["format"] = .string("markdown")
-        try await McpClientManager().decodeServerPayload(broadcast: stream([note]))
+    @Test func acceptsMissingOptionalTitle() throws {
+        let note = try decode(payload(title: nil))
+        #expect(note.title == nil)
     }
 
-    @Test func acceptsMultipleNotesInOneStream() async throws {
-        try await McpClientManager().decodeServerPayload(broadcast: stream([
-            payload(content: "FIRST"), payload(content: "SECOND")
-        ]))
+    @Test func acceptsMarkdownAndUnicode() throws {
+        let content = "# Notes\n\n- Café ☕️\n- 你好"
+        var record = payload(content: content)
+        record["format"] = .string("markdown")
+        let note = try decode(record)
+        #expect(note.content == content)
+        #expect(note.format == "markdown")
     }
 
-    @Test func missingRequiredContentThrowsDecodingError() async {
+    @Test func missingRequiredContentThrowsDecodingError() {
         var note = payload()
         note.removeValue(forKey: "content")
-        await #expect(throws: DecodingError.self) {
-            try await McpClientManager().decodeServerPayload(broadcast: stream([note]))
+        #expect(throws: DecodingError.self) {
+            try decode(note)
         }
     }
 
-    @Test func numericContentThrowsDecodingError() async {
+    @Test func numericContentThrowsDecodingError() {
         var note = payload()
         note["content"] = .integer(42)
-        await #expect(throws: DecodingError.self) {
-            try await McpClientManager().decodeServerPayload(broadcast: stream([note]))
+        #expect(throws: DecodingError.self) {
+            try decode(note)
         }
     }
 }

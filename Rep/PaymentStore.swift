@@ -151,14 +151,19 @@ final class PaymentStore: ObservableObject {
     }
     
     
+    func loadBillingProductsIfNeeded(forceReload: Bool = false) async throws {
+        if forceReload || products.isEmpty {
+            products = try await supabase.getBillingProducts()
+        }
+    }
+
+
     func runPaymentFlow(productId: String) async throws {
         if appAccountToken == nil {
             self.appAccountToken = try await supabase.loadAppAccountToken()
         }
         
-        if products.isEmpty {
-            self.products = try await supabase.getBillingProducts()
-        }
+        try await loadBillingProductsIfNeeded()
         
         guard let product = products.first(where: { $0.id == productId }) else { throw PaymentStoreError.productNotFound(productId) }
         try await self.purchase(product)

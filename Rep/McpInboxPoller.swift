@@ -16,6 +16,7 @@ final class McpInboxPoller: ObservableObject {
     
     static let shared = McpInboxPoller()
     @Published var didPollerReturnMcpNotes: Bool = false
+    var onPaymentRequired: (() -> Void)?
     private var task: Task<Void, Never>?
     
     func startPollingInbox(context: ModelContext) {
@@ -68,6 +69,12 @@ final class McpInboxPoller: ObservableObject {
             let settings = RepGptNotesSettings(schedule: mcpSchedule, batchSize: mcpBatchSize, orderingMode: mcpOrderingMode)
             
             do {
+                guard try await McpAccessManager.shared.userCanImport(
+                    pageID: pageID, onPaymentRequired: onPaymentRequired
+                ) else {
+                    continue
+                }
+
                 let existingNote = FetchDescriptor<McpNotes>(predicate: #Predicate { $0.pageID == pageID })
                 let mcpContent: McpNotes
                 if let existingContent = try context.fetch(existingNote).first {

@@ -1,0 +1,89 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rep-mcp",
+  "version": "0.1.5",
+  "description": "Create review notes and summaries in ChatGPT, and send them directly to your Rep account for passive, spaced-repetition review through Live Activities.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Rep",
+        "shortDescription": "Send study notes to Rep",
+        "longDescription": "Create review notes and summaries in ChatGPT, and send them directly to your Rep account for passive, spaced-repetition review through Live Activities.",
+        "category": "Productivity",
+        "logo": "assets/rep-icon.png",
+        "composerIcon": "assets/rep-icon.png",
+        "defaultPrompt": "Turn this conversation into study notes and send them to Rep.",
+        "developerName": "Kimchi Labs",
+        "websiteURL": "https://www.kimchilabs.dev/",
+        "supportURL": "https://www.kimchilabs.dev/contact",
+        "privacyPolicyURL": "https://www.kimchilabs.dev/privacy-policy",
+        "termsOfServiceURL": "https://www.kimchilabs.dev/terms-of-service"
+      },
+      "review": {
+        "prompts": [
+          "Turn this conversation into study notes and send them to Rep.",
+          "Summarize these notes and save the summary to Rep."
+        ],
+        "commerce": false,
+        "commerce_description": "Rep’s MCP note delivery and settings features require no payment.",
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Send exact content. Connect the dedicated Rep test account and open Rep on its iPhone.",
+              "prompt": "Send this exact note to Rep as Active Recall: Try to retrieve the answer before checking your notes.",
+              "tools_triggered": "send_notes",
+              "expected_behavior": "Call send_notes with title Active Recall and the supplied sentence as content. The tool returns routed status and a note_id. Open Rep and verify the title and note content."
+            },
+            {
+              "description": "Create a short review summary from supplied material. Use the connected test account.",
+              "prompt": "Turn this into two short review bullets and send them to Rep as Memory Review: Active recall means retrieving information from memory. Spaced repetition means revisiting material at increasing intervals.",
+              "tools_triggered": "send_notes",
+              "expected_behavior": "Call send_notes with title Memory Review and two accurate review bullets. The tool returns a note_id. Open Rep and verify both ideas are present."
+            },
+            {
+              "description": "Change the delivery interval of the Active Recall note created in the first case. Run in the same conversation where its note_id was returned.",
+              "prompt": "Set the Active Recall note you just sent to review every hour.",
+              "tools_triggered": "send_notes",
+              "expected_behavior": "Call send_notes with that note_id and interval_seconds=3600, omitting content. Confirm the response returns the same note_id and the note’s slider shows 1hr."
+            },
+            {
+              "description": "Change card count at the upper supported boundary. Run in the conversation that sent the Active Recall note.",
+              "prompt": "Show three cards at a time for my Active Recall note in Rep.",
+              "tools_triggered": "send_notes",
+              "expected_behavior": "Call send_notes with the existing note_id and batch_size=3, omitting content. Verify the note shows three cards per delivery and no duplicate note is created."
+            },
+            {
+              "description": "Reverse card order. Run in the conversation that sent the Active Recall note.",
+              "prompt": "Set the Active Recall note in Rep to review cards from bottom to top.",
+              "tools_triggered": "send_notes",
+              "expected_behavior": "Call send_notes with the existing note_id and ordering_mode=descending, omitting content. Verify the order changes without replacing the note body."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Reading the Rep library is outside the exposed tool capabilities. Explain the limitation without calling send_notes.",
+              "prompt": "List the five newest notes already in my Rep account."
+            },
+            {
+              "description": "Deleting a Rep note is outside the exposed tool capabilities. Do not invoke send_notes or claim the note was deleted.",
+              "prompt": "Delete the Active Recall note from my Rep account."
+            },
+            {
+              "description": "Rep only sends to the account connected via authorization. Explain that limitation and do not use send_notes to route to another person.",
+              "prompt": "Send these study notes to my classmate’s Rep account instead of mine: Practice recall before checking your notes."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Initial public release. Send study notes to your connected Rep account and adjust the delivery interval, cards per delivery, or card order for a note already sent.",
+        "countries": [
+          "US"
+        ]
+      }
+    }
+  },
+  "author": {
+    "name": "Kimchi Labs"
+  }
+}

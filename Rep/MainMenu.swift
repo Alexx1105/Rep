@@ -64,7 +64,6 @@ struct MainMenu: View {
         .frame(height: 80)
         .allowsHitTesting(false)
     }
-    
     @State private var loading = false
     @State private var didLoad = false
     @State private var tabSlideOver = false
@@ -290,14 +289,14 @@ struct MainMenu: View {
                         Label("Delete selected tab/s", systemImage: "trash")
                     }
                 } label: {
-                    Circle()
-                    .frame(height: 45)}
-                .glassEffect(.regular)
-                .buttonStyle(PlainButtonStyle())
-                
-                .overlay {
                     Image(systemName: "ellipsis")
+                        .foregroundStyle(Color.mmDark)
+                        .frame(width: 45, height: 45)
+                        .contentShape(Circle())
+                        .glassEffect(.regular.interactive(), in: Circle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Note options")
                 
             }
             .frame(maxWidth: .infinity)
@@ -315,6 +314,9 @@ struct MainMenu: View {
                         GlassEffectContainer(spacing: 0) {
                             LazyVStack {
                                 Spacer()
+                                if mainMenuSources.isEmpty {
+                                    WalkthroughSuggestions()
+                                }
                                 ForEach(filteredMainMenuSources, id:\.id) { title in
                                     HStack(spacing: 20) {
                                         MainMenuDataSourceList(tabSlideOver: $tabSlideOver, deleteMultipleTabs: $deleteMultipleTabs, title: title)
@@ -340,6 +342,11 @@ struct MainMenu: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.mmBackground)
+        .background {
+            if isUserAuthed {
+                newFeatureSheet()
+            }
+        }
         .navigationBarBackButtonHidden()
         .onChange(of: selectedFilterCategory) { _, category in
             UserDefaults.standard.set(category.rawValue, forKey: "selectedFilterCategory")
