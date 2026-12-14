@@ -289,14 +289,14 @@ struct MainMenu: View {
                         Label("Delete selected tab/s", systemImage: "trash")
                     }
                 } label: {
-                    Circle()
-                    .frame(height: 45)}
-                .glassEffect(.regular)
-                .buttonStyle(PlainButtonStyle())
-                
-                .overlay {
                     Image(systemName: "ellipsis")
+                        .foregroundStyle(Color.mmDark)
+                        .frame(width: 45, height: 45)
+                        .contentShape(Circle())
+                        .glassEffect(.regular.interactive(), in: Circle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Note options")
                 
             }
             .frame(maxWidth: .infinity)
