@@ -11,112 +11,141 @@ import SwiftData
 
 
 struct ChatHistoryDrawer: View {
+    var isPresented: Bool = true
     var onClose: () -> Void
     var onSelect: (String) -> Void
     var onNewChat: () -> Void = {}
     
-    @Query private var exisitngChats: [OpenAIChat]
-    
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @GestureState(resetTransaction: Transaction(animation: .snappy(duration: 0.3)))
+    private var dragOffset: CGFloat = 0
     
     var body: some View {
         GeometryReader { geometry in
+            let width = max(geometry.size.width, 1)
+            let visibility = 1 + dragOffset / width
+            
             ZStack {
-                RoundedRectangle(cornerRadius: 30).foregroundStyle(Color.mmBackground)
-                RoundedRectangle(cornerRadius: 30).fill(.clear).glassEffect(.regular, in: .rect(cornerRadius: 30))
-                
-                VStack {
-                    HStack(alignment: .top) {
-                        Text("Chats").font(.system(size: 20, weight: .semibold)).fontDesign(.rounded).foregroundStyle(.mmDark)
-                            .padding(.leading)
-                        Spacer()
-                        Button {
-                            onClose()
-                        } label: {
-                            Image(systemName: "xmark").foregroundStyle(.mmDark)
-                            
-                        }.buttonStyle(.glass)
-                            .buttonBorderShape(.circle)
-                            .accessibilityLabel("Close")
-                        
-                    }.padding(.top)
-                        .padding(.trailing)
+                if isPresented {
+                    Rectangle()
+                        .fill(.regularMaterial)
+                        .overlay(Color.mmBackground.opacity(0.35))
+                        .ignoresSafeArea()
+                        .opacity(visibility)
+                        .transition(.opacity)
                     
+                    HistoryContent(onClose: onClose, onSelect: onSelect, onNewChat: onNewChat)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .offset(x: reduceMotion ? 0 : dragOffset)
+                        .opacity(reduceMotion ? visibility : 1)
+                        .simultaneousGesture(dismissGesture(width: width))
+                        .accessibilityAddTraits(.isModal)
+                        .accessibilityAction(.escape, onClose)
+                        .transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
+                        .zIndex(1)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .allowsHitTesting(isPresented)
+        .accessibilityHidden(!isPresented)
+    }
+    
+    private func dismissGesture(width: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 20, coordinateSpace: .global)
+            .updating($dragOffset) { drag, offset, transaction in
+                let horizontal = drag.translation.width
+                guard horizontal < 0, -horizontal > abs(drag.translation.height) else { return }
+                transaction.animation = nil
+                offset = max(horizontal, -width)
+            }
+            .onEnded { drag in
+                let horizontal = drag.translation.width
+                guard horizontal < 0, -horizontal > abs(drag.translation.height) else { return }
+                
+                if -horizontal > width * 0.3 || (horizontal < -40 && -drag.predictedEndTranslation.width > width * 0.45) {
+                    onClose()
+                }
+            }
+    }
+    
+    private struct HistoryContent: View {
+        var onClose: () -> Void
+        var onSelect: (String) -> Void
+        var onNewChat: () -> Void
+        
+        @Query private var existingChats: [OpenAIChat]
+        
+        var body: some View {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text("Chats")
+                        .font(.system(size: 30, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Color.mmDark)
+                        .accessibilityAddTraits(.isHeader)
+                    
+                    Spacer()
+                    
+                    Button(action: onClose) {
+                        Image(systemName: "xmark")
+                            .foregroundStyle(Color.mmDark)
+                            .frame(width: 28, height: 28)
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .accessibilityLabel("Close chat history")
+                }
+                .padding(.horizontal, 22)
+                .padding(.vertical, 20)
+                
+                if existingChats.isEmpty {
+                    Text("No chats yet")
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
                     ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 10) {
-                            ForEach(exisitngChats, id: \.openaiId) { chat in
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(existingChats, id: \.openaiId) { chat in
                                 Button {
                                     onSelect(chat.openaiId)
                                 } label: {
-                                    Text(chat.content).font(.system(size: 17, weight: .medium)).foregroundStyle(.mmDark)
+                                    Text(chat.content)
+                                        .font(.system(size: 17, weight: .medium, design: .rounded))
+                                        .foregroundStyle(Color.mmDark)
                                         .lineLimit(1)
                                         .frame(maxWidth: .infinity, alignment: .leading)
-                                        .padding(.trailing)
-                                        .padding(.top)
+                                        .padding(.vertical, 15)
+                                        .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                             }
                         }
-                        .padding(.horizontal)
-                        .padding(.bottom, 80)
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 8)
                     }
+                    .scrollIndicators(.hidden)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .mask {
-                        VStack(spacing: 0) {
-                            LinearGradient(
-                                colors: [.clear, .black],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                            .frame(height: 20)
-                            
-                            Rectangle().fill(.black)
-                            
-                            LinearGradient(
-                                colors: [.black, .clear],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                            .frame(height: 80)
-                        }
-                    }
-                    .padding(.top)
-                    
-                    HStack {
-                        Spacer()
-                        
-                        Button {
-                            onNewChat()
-                        } label: {
-                            HStack {
-                                Text("Chat").fontDesign(.rounded).fontWeight(.medium)
-                                Image(systemName: "plus")
-                                    .padding(.vertical, 6)
-                            }
-                            .foregroundStyle(Color.mmBackground)
-                            .padding(.horizontal, 8)
-                        }
-                        .buttonStyle(.glassProminent)
-                        .tint(Color.mmDark)
-                        .buttonBorderShape(.capsule)
-                        .padding(.bottom)
-                    }.padding(.trailing)
-                    
-                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
                 
-            }
-            .frame(width: geometry.size.width * 2 / 3)
-            .frame(maxHeight: .infinity)
-            .contentShape(RoundedRectangle(cornerRadius: 30))
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 20)
-                    .onEnded { drag in
-                        let horizontal = drag.translation.width
-                        let vertical = drag.translation.height
-                        guard horizontal <= -50, -horizontal > abs(vertical) else { return }
-                        onClose()
+                HStack {
+                    Spacer()
+                    
+                    Button(action: onNewChat) {
+                        Label("New chat", systemImage: "plus")
+                            .font(.system(size: 16, weight: .medium, design: .rounded))
+                            .foregroundStyle(Color.mmBackground)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
                     }
-            )
-            .frame(maxWidth: .infinity, alignment: .leading)
+                    .buttonStyle(.glassProminent)
+                    .tint(Color.mmDark)
+                    .buttonBorderShape(.capsule)
+                }
+                .padding(.horizontal, 22)
+                .padding(.top, 12)
+                .padding(.bottom, 28)
+            }
         }
     }
 }
