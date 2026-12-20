@@ -122,7 +122,7 @@ public final class AudioTranscriptionManager: ObservableObject {
     
     
     public func openAudioSession(idempotentKey: UUID) async throws -> AudioSession.SessionData {
-        let url: URL = URL(string: "https://oxgumwqxnghqccazzqvw.supabase.co/functions/v1/ai_summerizer-chat")!
+        let url: URL = URL(string: "https://oxgumwqxnghqccazzqvw.supabase.co/functions/v1/ai_summarizer-chat")!
         var urlRequest: URLRequest = URLRequest(url: url)
         
         let session = try await supabaseDBClient.auth.session
@@ -304,7 +304,7 @@ public final class AudioTranscriptionManager: ObservableObject {
         guard let idempotencyKey = activeAudioReservationKey, let startedAt = audioSessionStartedAt else { throw ErrorDesc.sessionError }
         
         let durationSeconds = max(Date().timeIntervalSince(startedAt), 1)
-        let url = URL(string: "https://oxgumwqxnghqccazzqvw.supabase.co/functions/v1/ai_summerizer-chat")!
+        let url = URL(string: "https://oxgumwqxnghqccazzqvw.supabase.co/functions/v1/ai_summarizer-chat")!
         var request = URLRequest(url: url)
         let session = try await supabaseDBClient.auth.session
         
@@ -367,7 +367,7 @@ public final class AudioTranscriptionManager: ObservableObject {
         guard let idempotencyKey = activeAudioReservationKey else { return }
         
         do {
-            let url = URL(string: "https://oxgumwqxnghqccazzqvw.supabase.co/functions/v1/ai_summerizer-chat")!
+            let url = URL(string: "https://oxgumwqxnghqccazzqvw.supabase.co/functions/v1/ai_summarizer-chat")!
             var request = URLRequest(url: url)
             let session = try await supabaseDBClient.auth.session
             
@@ -481,7 +481,7 @@ public final class AudioTranscriptionManager: ObservableObject {
         let fullTranscript: String = finishedTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
         print("FULL TRANSCRIPT: \(fullTranscript)")
         
-        let openAIRequest: URL = URL(string: "https://oxgumwqxnghqccazzqvw.supabase.co/functions/v1/ai_summerizer-chat")!
+        let openAIRequest: URL = URL(string: "https://oxgumwqxnghqccazzqvw.supabase.co/functions/v1/ai_summarizer-chat")!
         var urlRequest: URLRequest = URLRequest(url: openAIRequest)
         
         let session = try await supabaseDBClient.auth.session
