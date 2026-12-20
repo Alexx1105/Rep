@@ -20,6 +20,7 @@ import KimchiKit
 @MainActor
 public final class AudioTranscriptionManager: ObservableObject {
     private static let pendingReservationDefaultsKey = "rep.pendingAudioReservationKey"
+    let transcriptionTaskManger = AudioTranscriptionTaskManager.shared
     
     private init() {
         if let storedKey = UserDefaults.standard.string(forKey: Self.pendingReservationDefaultsKey) {
@@ -41,6 +42,7 @@ public final class AudioTranscriptionManager: ObservableObject {
     let paymentStoreCredits = CreditBucketsManager.shared
     
     private var isListeningForTranscription: Bool = false
+    private var transcriptionListenerTask: Task<Void, Never>?
     private var webSocketTask: URLSessionWebSocketTask?
     private var activeAudioReservationKey: UUID?
     private var audioSessionStartedAt: Date?
@@ -202,7 +204,10 @@ public final class AudioTranscriptionManager: ObservableObject {
             
             isListeningForTranscription = true
             
-            Task {
+            transcriptionTaskManger.drainTask { [weak self] text in
+                self?.liveTranscription += text
+            }
+            transcriptionListenerTask = Task {
                 do {
                     try await transcriptionEventListener(urlRequest: urlRequest)
                 } catch {
@@ -213,9 +218,7 @@ public final class AudioTranscriptionManager: ObservableObject {
             try startMicCapture()
             
         } catch {
-            isListeningForTranscription = false
-            webSocketTask?.cancel(with: .goingAway, reason: .none)
-            webSocketTask = nil
+            await stopTranscriptionUpdates(closeCode: .goingAway, publishPendingText: false)
             await releaseActiveAudioReservation(reason: "audio_start_failed")
             isTranscribing = false
             print("failed to start stream to openai transcription endpoint:", ErrorDesc.webSocketError, error)
@@ -240,12 +243,6 @@ public final class AudioTranscriptionManager: ObservableObject {
     
     
     public func stopAudioStream(context: ModelContext, onChunk: @escaping (String) async -> Void) async throws {
-        defer {
-            isListeningForTranscription = false
-            webSocketTask?.cancel(with: .normalClosure, reason: .none)
-            webSocketTask = nil
-        }
-        
         do {
             if let startedAt = audioSessionStartedAt {
                 audioSessionDuration = max(Date().timeIntervalSince(startedAt), 0)
@@ -268,6 +265,7 @@ public final class AudioTranscriptionManager: ObservableObject {
                 let finished: String = finishedTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
                 
                 if didStopAudioStream && !finished.isEmpty {
+                    await stopTranscriptionUpdates(closeCode: .normalClosure)
                     _ = try await summarizeFinishedTranscript(context: context, onChunk: onChunk)
                     return
                 }
@@ -276,6 +274,7 @@ public final class AudioTranscriptionManager: ObservableObject {
                 print("wait loop re-checking: \(i) time(s)")
             }
             
+            await stopTranscriptionUpdates(closeCode: .normalClosure)
             let live: String = liveTranscription.trimmingCharacters(in: .whitespacesAndNewlines)   ///Fallback is retry loop fails
             
             if didStopAudioStream && !live.isEmpty {
@@ -290,6 +289,7 @@ public final class AudioTranscriptionManager: ObservableObject {
             throw ErrorDesc.nilValue
             
         } catch {
+            await stopTranscriptionUpdates(closeCode: .normalClosure)
             await releaseActiveAudioReservation(reason: "audio_stop_failed")
             await MainActor.run {
                 self.isSummarizing = false
@@ -335,11 +335,25 @@ public final class AudioTranscriptionManager: ObservableObject {
         isListeningForTranscription = false
         audioEngine.inputNode.removeTap(onBus: 0)
         audioEngine.stop()
-        webSocketTask?.cancel(with: .goingAway, reason: .none)
-        webSocketTask = nil
+        await stopTranscriptionUpdates(closeCode: .goingAway, publishPendingText: false)
         isTranscribing = false
         isSummarizing = false
         await releaseActiveAudioReservation(reason: reason)
+    }
+
+    private func stopTranscriptionUpdates(closeCode: URLSessionWebSocketTask.CloseCode, publishPendingText: Bool = true) async {
+        isListeningForTranscription = false
+        transcriptionListenerTask?.cancel()
+        webSocketTask?.cancel(with: closeCode, reason: nil)
+        webSocketTask = nil
+
+        await transcriptionListenerTask?.value
+        transcriptionListenerTask = nil
+
+        let pendingText = await transcriptionTaskManger.stopDrainTask()
+        if publishPendingText && !pendingText.isEmpty {
+            liveTranscription += pendingText
+        }
     }
     
     
@@ -399,34 +413,34 @@ public final class AudioTranscriptionManager: ObservableObject {
         }
     }
     
-    
     public func extractTranscriptionResponseDelta() async throws {
+        
         do {
             let response = try await decodeTranscriptionResponse()
+            guard isListeningForTranscription, !Task.isCancelled else { return }
             
-            try await MainActor.run {
-                if response.type == "error" { throw ErrorDesc.extractError }
-                
-                switch response.type {
-                case "conversation.item.input_audio_transcription.delta":
-                    if let delta = response.delta {
-                        self.liveTranscription += delta
-                        print("text delta: \(delta)")
-                    }
-                    
-                case "conversation.item.input_audio_transcription.completed":
-                    print("audio transcription complete")
-                    if let text = response.transcript {
-                        self.finishedTranscript += text
-                        print("finished transcript:", finishedTranscript)
-                    }
-                    
-                default:
-                    print("ignored event:", response.type)
-                    break
+            if response.type == "error" { throw ErrorDesc.extractError }
+            
+            switch response.type {
+            case "conversation.item.input_audio_transcription.delta":
+                if let delta = response.delta {
+                    await transcriptionTaskManger.textBuffer.append(delta)
+                    print("text delta: \(delta)")
                 }
-                print("appending deltas to transcript:", liveTranscription)
+                
+            case "conversation.item.input_audio_transcription.completed":
+                print("audio transcription complete")
+                if let text = response.transcript {
+                    self.finishedTranscript += text
+                    print("finished transcript:", finishedTranscript)
+                }
+                
+            default:
+                print("ignored event:", response.type)
+                break
             }
+            print("appending deltas to transcript:", liveTranscription)
+            
             
         } catch {
             print("error extracting objects from transcript", ErrorDesc.extractError, error)
