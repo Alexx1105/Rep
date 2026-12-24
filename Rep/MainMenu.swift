@@ -77,10 +77,12 @@ struct MainMenu: View {
     
     @ObservedObject private var AutoSync = SyncController.shared
     
-    private func delete(pageID: [String]) async throws {
+    private func delete(pageID: [String], mcpPageIDs: [String]) async throws {
 
         let _ = try await supabaseDBClient.from("push_tokens_dev").delete().in("page_id", values: pageID).execute()
-        try await SupabaseClientManager.updateMcpDeliveryStatus(pageID: pageID)
+        if !mcpPageIDs.isEmpty {
+            try await SupabaseClientManager.updateMcpDeliveryStatus(pageID: mcpPageIDs)
+        }
         print("page ids here: \(pageID)")
     }
     
@@ -238,6 +240,7 @@ struct MainMenu: View {
                     Button(role: .destructive) {
                         guard !deleteMultipleTabs.isEmpty else { return }
                         let deleteTabIDs = Set(deleteMultipleTabs)
+                        let mcpPageIDs = mcpNotes.map(\.pageID).filter { deleteTabIDs.contains($0) }
                         
                         do {
                             try context.delete(model: UserPageTitle.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
@@ -274,7 +277,7 @@ struct MainMenu: View {
                             print("stored ids: \(deleteMultipleTabs)")
                             Task {
                                 do {
-                                    try await delete(pageID: ids)
+                                    try await delete(pageID: ids, mcpPageIDs: mcpPageIDs)
                                 } catch is CancellationError {
                                     return
                                 } catch {
