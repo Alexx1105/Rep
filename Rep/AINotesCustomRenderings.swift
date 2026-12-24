@@ -11,6 +11,7 @@ struct AINotesContentView: View {
     let text: String
     var rendersMarkdown = false
     var stripsLeadingBullets = false
+    var usesLazyStack = false
     
     private var lines: [String] {
         text.components(separatedBy: .newlines).compactMap { line in
@@ -40,28 +41,40 @@ struct AINotesContentView: View {
         }
     }
     
-    var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { index, textLine in
-                if rendersMarkdown {
-                    if textLine == "---" {
-                        Divider()
-                    } else if let heading = markdownHeading(textLine) {
-                        markdownText(heading.title)
-                            .font(heading.level == 1 ? .title : heading.level == 2 ? .title2 : .headline)
-                            .fontWeight(.semibold)
-                            .accessibilityAddTraits(.isHeader)
-                    } else if ["- ", "* ", "+ ", "• "].contains(where: { textLine.hasPrefix($0) }) {
-                        bullet(markdownText(String(textLine.dropFirst(2))))
-                    } else {
-                        markdownText(textLine)
-                    }
-                } else if index == 0 {
-                    Text(textLine)
-                        .fontWeight(.bold)
-                        .padding(.vertical, 6)
+    private var noteRows: some View {
+        ForEach(Array(lines.enumerated()), id: \.offset) { index, textLine in
+            if rendersMarkdown {
+                if textLine == "---" {
+                    Divider()
+                } else if let heading = markdownHeading(textLine) {
+                    markdownText(heading.title)
+                        .font(heading.level == 1 ? .title : heading.level == 2 ? .title2 : .headline)
+                        .fontWeight(.semibold)
+                        .accessibilityAddTraits(.isHeader)
+                } else if ["- ", "* ", "+ ", "• "].contains(where: { textLine.hasPrefix($0) }) {
+                    bullet(markdownText(String(textLine.dropFirst(2))))
                 } else {
-                    bullet(Text(textLine))
+                    markdownText(textLine)
+                }
+            } else if index == 0 {
+                Text(textLine)
+                    .fontWeight(.bold)
+                    .padding(.vertical, 6)
+            } else {
+                bullet(Text(textLine))
+            }
+        }
+    }
+
+    var body: some View {
+        Group {
+            if usesLazyStack {
+                LazyVStack(alignment: .leading, spacing: 20) {
+                    noteRows
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 20) {
+                    noteRows
                 }
             }
         }
