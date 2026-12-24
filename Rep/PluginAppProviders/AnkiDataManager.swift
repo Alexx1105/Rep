@@ -24,7 +24,6 @@ final class AnkiDataManager: ObservableObject {
     
     
     func fetchFirstTimeAnkiFiles(urls: [URL], context: ModelContext) async throws {
-        print("[anki] Starting import of \(urls.count) APKG file(s)")
         self.isPageImportedNotification = false
         guard !urls.isEmpty else { throw ErrorDesc.invalidUrlError }
         
@@ -65,24 +64,15 @@ final class AnkiDataManager: ObservableObject {
         self.isPageImportedNotification = true
     }
     
+    let signature: UInt32 = 0x06054b50      ///Byte signature for .zip aka EOCD
     private func parseAnkiFile(fileUrl: URL) async throws -> [String] {
-        print("[anki] Reading APKG archive")
         let ankiByteData: Data = try Data(contentsOf: fileUrl)
         guard ankiByteData.count >= 22 else { throw ErrorDesc.parsingError }
         
-        let signature: UInt32 = 0x06054b50      ///Byte signature for .zip aka EOCD
         for byteOffset in stride(from: ankiByteData.count - 22, through: max(0, ankiByteData.count - 65_557), by:  -1) {
             if ankiHelper.readUInt32(data: ankiByteData, offset: byteOffset) == signature {
-                let commentLength = Int(ankiHelper.readUInt16(data: ankiByteData, offset: byteOffset + 20))
-                guard byteOffset + 22 + commentLength == ankiByteData.count else { continue }
                 let centralDirectoryOffset: Int = Int(ankiHelper.readUInt32(data: ankiByteData, offset: byteOffset + 16))
-                let centralDirectorySize: Int = Int(ankiHelper.readUInt32(data: ankiByteData, offset: byteOffset + 12))
-                guard centralDirectoryOffset + centralDirectorySize <= byteOffset else {
-                    print("[anki] ZIP central directory is out of bounds")
-                    throw ErrorDesc.extractError
-                }
-                let centralDirectory = centralDirectoryOffset..<(centralDirectoryOffset + centralDirectorySize)
-                let decodedData: Data = try await readAndExtractFileSpecs(ankiByteData: ankiByteData, centralDirectory: centralDirectory)
+                let decodedData: Data = try await readAndExtractFileSpecs(ankiByteData: ankiByteData, byteOffset: centralDirectoryOffset)
                 let notes: [[String]] = try await queryAnkiSql(decodedData: decodedData)
                 return notes.map { fields in
                     fields.map { ankiHelper.convertHTMLToMarkdown(html: $0) }.joined(separator: "\n")
@@ -92,62 +82,36 @@ final class AnkiDataManager: ObservableObject {
         throw ErrorDesc.parsingError
     }
     
-    private func readAndExtractFileSpecs(ankiByteData: Data, centralDirectory: Range<Int>) async throws -> Data {
-        // Anki includes a compatibility stub alongside the real database in newer exports.
-        let collectionNames = ["collection.anki21b", "collection.anki21", "collection.anki2"]
-        var collectionOffsets: [String: Int] = [:]
-        var advanceCursor: Int = centralDirectory.lowerBound
-
-        while advanceCursor < centralDirectory.upperBound {
-            guard advanceCursor + 46 <= centralDirectory.upperBound,
-                  ankiHelper.readUInt32(data: ankiByteData, offset: advanceCursor) == 0x02014b50 else {
-                print("[anki] Invalid ZIP central directory entry")
-                throw ErrorDesc.extractError
-            }
+    private func readAndExtractFileSpecs(ankiByteData: Data, byteOffset: Int) async throws -> Data {
+        var advanceCursor: Int = byteOffset
+        
+        while advanceCursor + 46 <= ankiByteData.count {
             let fileNameLength: Int = Int(ankiHelper.readUInt16(data: ankiByteData, offset: advanceCursor + 28))
             let extraLengthMeta: Int = Int(ankiHelper.readUInt16(data: ankiByteData, offset: advanceCursor + 30))
             let commentLengthMeta: Int = Int(ankiHelper.readUInt16(data: ankiByteData, offset: advanceCursor + 32))
             
             let fileNameStart: Int = advanceCursor + 46
-            let nextEntry = fileNameStart + fileNameLength + extraLengthMeta + commentLengthMeta
-            guard nextEntry <= centralDirectory.upperBound else {
-                print("[anki] ZIP central directory entry is truncated")
-                throw ErrorDesc.extractError
-            }
             let extractedFileName: String = String(decoding: ankiByteData[fileNameStart..<(fileNameStart + fileNameLength)], as: UTF8.self)
-
-            if collectionNames.contains(extractedFileName), collectionOffsets[extractedFileName] == nil {
-                collectionOffsets[extractedFileName] = advanceCursor
+            
+            if extractedFileName == "collection.anki21" || extractedFileName == "collection.anki21b" {
+                let compressedSize: Int = Int(ankiHelper.readUInt32(data: ankiByteData, offset: advanceCursor + 20))
+                let uncompressedSize: Int = Int(ankiHelper.readUInt32(data: ankiByteData, offset: advanceCursor + 24))
+                let localHeaderOffset: Int = Int(ankiHelper.readUInt32(data: ankiByteData, offset: advanceCursor + 42))
+                let compressionMethod: UInt16 = UInt16(ankiHelper.readUInt16(data: ankiByteData, offset: advanceCursor + 10))
+                
+                let bytePayload = try await getAnkiByteCollection(ankiByteData: ankiByteData, localHeaderOffset: localHeaderOffset, compressedSize: compressedSize, uncompressedSize: uncompressedSize, compressionMethod: compressionMethod)
+                
+                if extractedFileName == "collection.anki21b" {      ///for newer anki deck files
+                    return try ankiHelper.decodeZstandard(bytePayload)
+                }
+                return bytePayload
             }
-            advanceCursor = nextEntry
+            advanceCursor += 46 + fileNameLength + extraLengthMeta + commentLengthMeta
         }
-
-        guard let collectionName = collectionNames.first(where: { collectionOffsets[$0] != nil }),
-              let entryOffset = collectionOffsets[collectionName] else {
-            print("[anki] No supported collection entry in the ZIP directory")
-            throw ErrorDesc.extractError
-        }
-
-        print("[anki] Found \(collectionName) in the ZIP directory")
-        let compressedSize = Int(ankiHelper.readUInt32(data: ankiByteData, offset: entryOffset + 20))
-        let uncompressedSize = Int(ankiHelper.readUInt32(data: ankiByteData, offset: entryOffset + 24))
-        let localHeaderOffset = Int(ankiHelper.readUInt32(data: ankiByteData, offset: entryOffset + 42))
-        let compressionMethod = ankiHelper.readUInt16(data: ankiByteData, offset: entryOffset + 10)
-        let bytePayload = try await getAnkiByteCollection(ankiByteData: ankiByteData, localHeaderOffset: localHeaderOffset, compressedSize: compressedSize, uncompressedSize: uncompressedSize, compressionMethod: compressionMethod)
-
-        if collectionName == "collection.anki21b" {
-            return try ankiHelper.decodeZstandard(bytePayload)
-        }
-        return bytePayload
+        throw ErrorDesc.extractError
     }
     
     private func getAnkiByteCollection(ankiByteData: Data, localHeaderOffset: Int, compressedSize: Int, uncompressedSize: Int, compressionMethod: UInt16) async throws -> Data {
-        print("[anki] Extracting \(compressedSize) bytes with ZIP method \(compressionMethod)")
-        guard localHeaderOffset + 30 <= ankiByteData.count,
-              ankiHelper.readUInt32(data: ankiByteData, offset: localHeaderOffset) == 0x04034b50 else {
-            print("[anki] Invalid ZIP local header for the collection")
-            throw ErrorDesc.extractError
-        }
         let fileByteContent: Int = Int(ankiHelper.readUInt16(data: ankiByteData, offset: localHeaderOffset + 26))
         let fileByteExtraLength: Int = Int(ankiHelper.readUInt16(data: ankiByteData, offset: localHeaderOffset + 28))
         let dataStart: Int = localHeaderOffset + 30 + fileByteContent + fileByteExtraLength
@@ -156,7 +120,6 @@ final class AnkiDataManager: ObservableObject {
         let compresedByteData: Data = ankiByteData.subdata(in: dataStart..<(dataStart + compressedSize))
         
         if compressionMethod == 8 {
-            guard compressedSize > 0, uncompressedSize > 0 else { throw ErrorDesc.extractError }
             let destinationBuffer: UnsafeMutablePointer = UnsafeMutablePointer<UInt8>.allocate(capacity: uncompressedSize)
             defer { destinationBuffer.deallocate() }
             
