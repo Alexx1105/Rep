@@ -177,6 +177,29 @@ import SwiftUI
     }
 }
 
+@Model final class AnkiPageTitle {
+    @Attribute(.unique) public var pageID: String
+    public var text: String
+    public var emoji: String?
+    
+    init(pageID: String, text: String, emoji: String? = nil) {
+        self.pageID = pageID
+        self.text = text
+        self.emoji = emoji
+    }
+}
+
+@Model final class AnkiPageContent {
+    @Attribute(.unique) public var pageID: String
+    public var userContentPage: String
+    public var fileUrlBookmark: Data? = nil
+    
+    init(pageID: String, userContentPage: String, fileUrlBookmark: Data? = nil) {
+        self.pageID = pageID
+        self.userContentPage = userContentPage
+        self.fileUrlBookmark = fileUrlBookmark
+    }
+}
 
 @Model final class GooglePageTitle {
     @Attribute(.unique) public var pageID: String

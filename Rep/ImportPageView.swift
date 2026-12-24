@@ -29,6 +29,7 @@ struct NotionImportPageView: View {
     @State private var authorizationURL: URL?
     @State private var showChatView: Bool = false
     @State var showFilePicker: Bool = false
+    @State var showAnkiFilePicker: Bool = false
     @State var fileUrls: [URL] = []
     
     @Environment(\.colorScheme) var colorScheme
@@ -45,6 +46,11 @@ struct NotionImportPageView: View {
             PluginListCard(onImport: { providerId in
                 if providerId == .obsidian {
                     showFilePicker = true
+                    return
+                }
+                
+                if providerId == .anki {
+                    showAnkiFilePicker = true
                     return
                 }
                 
@@ -104,6 +110,19 @@ struct NotionImportPageView: View {
                 SafariView(url: url)
                     .presentationDetents([.fraction(0.9)])
                     .ignoresSafeArea()
+            }
+        }
+        .sheet(isPresented: $showAnkiFilePicker) {
+            DocPicker(contentType: [UTType(filenameExtension: "apkg", conformingTo: .data) ?? .data], allowMultipleFileSelect: true, asCopy: false) { urls in
+                showAnkiFilePicker = false
+                
+                Task { @MainActor in
+                    do {
+                        try await PluginCoordinator.shared.connectPluginProvider(providerId: .anki, context: context, code: "", fileUrls: urls)
+                    } catch {
+                        print("failed to call anki import", ErrorDesc.callsiteError, error)
+                    }
+                }
             }
         }
         .sheet(isPresented: $showFilePicker) {

@@ -58,6 +58,19 @@ public final class SupabaseClientManager: ObservableObject {
     }
     
     
+    public func supabaseAnkiUpsert(token: String, pageID: String, title: String, content: String, contentHash: String) async {
+        do {
+            guard !token.isEmpty && !pageID.isEmpty else { throw SupabaseError.nilDataError }
+            let schema: PushToSupabaseAnki = PushToSupabaseAnki(token: token, pageID: pageID, title: title, content: content, contentHash: contentHash)
+            let _ = try await supabaseDBClient.from("push_tokens_dev").upsert([schema], onConflict: "page_id, content_hash").select("token, page_id, content_hash, page_data, page_title").execute()
+            await PushTokenManager.cacheInitialPushToken(token)
+            
+        } catch {
+            print("[anki] supabase insertion error", SupabaseError.upsertError, error)
+        }
+    }
+    
+    
     public func supabaseGoogleDocsUpsert(token: String, pageID: String, title: String, content: String, contentHash: String) async {
         do {
             guard !token.isEmpty && !pageID.isEmpty else { throw SupabaseError.nilDataError }

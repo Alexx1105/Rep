@@ -14,6 +14,7 @@ final class PluginRegistry {
         case notion
         case googleDocs
         case obsidian
+        case anki
     }
     
     struct PluginIdentity: Codable {
@@ -26,6 +27,7 @@ final class PluginRegistry {
         .init(id: .notion, title: "Notion", icon: "notionLogo"),
         .init(id: .obsidian, title: "Obsidian", icon: "obsidian"),
         .init(id: .googleDocs, title: "Google Docs", icon: "googleDocs"),
+        .init(id: .anki, title: "Anki", icon: "anki")
     ]
     
     func fetchPluginProvider(providerId: PluginId) -> PluginIdentity? {

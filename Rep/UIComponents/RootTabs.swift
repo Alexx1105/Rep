@@ -21,6 +21,7 @@ struct RootTabs: View {
     @StateObject private var importManager = NotionDataManager.shared
     @StateObject private var chatGenerationManager = AIRequestManager.shared
     @StateObject private var obsidianImportManager = ObsidianDataManager.shared
+    @StateObject private var ankiImportManager = AnkiDataManager.shared
     @StateObject private var googleImportManager = GoogleDocsDataManager.shared
     
     @Binding var isUserAuthed: Bool
@@ -130,6 +131,13 @@ struct RootTabs: View {
         .task(id: obsidianImportManager.isPageImportedNotification) {
             Task { @MainActor in
                 guard self.obsidianImportManager.isPageImportedNotification else { return }
+                await Toast.shared.callToastOnPageLoad($showImportToast)
+            }
+        }
+        
+        .task(id: ankiImportManager.isPageImportedNotification) {
+            Task { @MainActor in
+                guard self.ankiImportManager.isPageImportedNotification else { return }
                 await Toast.shared.callToastOnPageLoad($showImportToast)
             }
         }

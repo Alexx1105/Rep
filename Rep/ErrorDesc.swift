@@ -49,6 +49,7 @@ enum ErrorDesc: LocalizedError {
     case streamError
     case pdfExtractionError
     case pdfAccessError
+    case sqlQueryError
 }
 
 enum ErrorDefinition: Error {

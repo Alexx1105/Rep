@@ -29,6 +29,8 @@ public final class DynamicNotesCoordinator: ObservableObject {
             return notionPage.pageID
         case .obsidianPageTitle(let obsidianPage):
             return obsidianPage.pageID
+        case .ankiPageTitle(let ankiPage):
+            return ankiPage.pageID
         case .googlePageTitle(let googlePage):
             return googlePage.pageID
         case .openaiChatContent(let openaiChat):
@@ -49,6 +51,8 @@ public final class DynamicNotesCoordinator: ObservableObject {
             return notion.text
         case .obsidianPageTitle(let obsidian):
             return obsidian.text
+        case .ankiPageTitle(let anki):
+            return anki.text
         case .googlePageTitle(let google):
             return google.text
         case .openaiChatContent(let openai):

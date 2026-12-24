@@ -44,7 +44,9 @@ struct AINotesContentView: View {
         VStack(alignment: .leading, spacing: 20) {
             ForEach(Array(lines.enumerated()), id: \.offset) { index, textLine in
                 if rendersMarkdown {
-                    if let heading = markdownHeading(textLine) {
+                    if textLine == "---" {
+                        Divider()
+                    } else if let heading = markdownHeading(textLine) {
                         markdownText(heading.title)
                             .font(heading.level == 1 ? .title : heading.level == 2 ? .title2 : .headline)
                             .fontWeight(.semibold)

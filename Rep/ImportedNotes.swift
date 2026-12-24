@@ -29,6 +29,7 @@ struct ImportedNotes: View {
     @State private var selectedTab: TranscriptionSummaryPicker.TrancriptTab = .notes
     @State var pageBlocks: [UserPageContent] = []
     @State var obsidianPageBlocks: [ObsidianPageContent] = []
+    @State var ankiPageBlocks: [AnkiPageContent] = []
     @State var googlePageBlocks: [GooglePageContent] = []
     let titleSource: CombinedDataSource
     
@@ -94,6 +95,22 @@ struct ImportedNotes: View {
                                 .lineLimit(1)
 
                             Image("obsidian")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 18, height: 18)
+                                .padding(.trailing)
+                                .opacity(textOpacity)
+                        }
+                        
+                    case .ankiPageTitle(let pageTitle):
+                        HStack(spacing: 10) {
+                            Text(pageTitle.emoji ?? "")
+                            Text(pageTitle.text)
+                                .fontWeight(.semibold)
+                                .truncationMode(.middle)
+                                .lineLimit(1)
+
+                            Image("anki")
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 18, height: 18)
@@ -251,6 +268,24 @@ struct ImportedNotes: View {
                                 Spacer().frame(height: 30)
                             }
                         }
+                    case .ankiPageTitle(_ ):
+                        if ankiPageBlocks.isEmpty {
+                            VStack(spacing: -10) {
+                                ForEach(0..<13) { _ in
+                                    SkeletonLoader()
+                                }
+                            }
+                        } else {
+                            let noteText = ankiPageBlocks
+                                .map { $0.userContentPage.trimmingCharacters(in: .whitespacesAndNewlines) }
+                                .filter { !$0.isEmpty }
+                                .joined(separator: "\n\n")
+                            ScrollView {
+                                AINotesContentView(text: noteText, rendersMarkdown: true)
+                                    .padding(.horizontal, 16)
+                                Spacer().frame(height: 30)
+                            }
+                        }
                     case .googlePageTitle(_ ):
                         if googlePageBlocks.isEmpty {
                             VStack(spacing: -10) {
@@ -402,6 +437,9 @@ struct ImportedNotes: View {
                 case .obsidianPageTitle(_):
                     let desc: FetchDescriptor<ObsidianPageContent> = FetchDescriptor<ObsidianPageContent>(predicate: #Predicate { $0.pageID == pageID })
                     obsidianPageBlocks = try context.fetch(desc)
+                case .ankiPageTitle(_):
+                    let desc: FetchDescriptor<AnkiPageContent> = FetchDescriptor<AnkiPageContent>(predicate: #Predicate { $0.pageID == pageID })
+                    ankiPageBlocks = try context.fetch(desc)
                 case .googlePageTitle(_):
                     let desc: FetchDescriptor<GooglePageContent> = FetchDescriptor<GooglePageContent>(predicate: #Predicate { $0.pageID == pageID })
                     googlePageBlocks = try context.fetch(desc)

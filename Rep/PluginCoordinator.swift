@@ -43,7 +43,10 @@ final class PluginCoordinator: ObservableObject {
             return try await OauthProviderManager.shared.googleDocsAuthorizationURL()
             
         case .obsidian:
-            return nil      ///oauth is not required for obsidian imports
+            return nil
+         
+        case .anki:
+            return nil
         }
     }
     
@@ -66,6 +69,10 @@ final class PluginCoordinator: ObservableObject {
         case .obsidian:
             guard let urls: [URL] = fileUrls, !urls.isEmpty else { throw ErrorDesc.fileProcessingError }
             try await ObsidianDataManager.shared.fetchFirstTimeMarkdownFiles(urls: urls, context: context)
+            
+        case .anki:
+            guard let urls: [URL] = fileUrls, !urls.isEmpty else { throw ErrorDesc.fileProcessingError }
+            try await AnkiDataManager.shared.fetchFirstTimeAnkiFiles(urls: urls, context: context)
         }
         addPluginToList(provider.id)
     }

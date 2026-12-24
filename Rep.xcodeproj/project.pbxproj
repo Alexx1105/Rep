@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		79613BA0B83A433690D5EBCE /* PushTokenManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE7454E186714FF59D350185 /* PushTokenManager.swift */; };
 		7B3A4C58ADFA4E3C94390E15 /* AINotesCustomRenderings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 632478E9ECF74F959A7FD001 /* AINotesCustomRenderings.swift */; };
+		A61D2B4C3100000000000001 /* CZstd in Frameworks */ = {isa = PBXBuildFile; productRef = A61D2B4C3100000000000002 /* CZstd */; };
 		B20148DA309816A200B4B2BA /* CategoryTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20148D93098168100B4B2BA /* CategoryTabs.swift */; };
 		B20506502D98A3E50082FEA2 /* LocalCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B205064F2D98A3CC0082FEA2 /* LocalCache.swift */; };
 		B206A73F2FB8E4A900906CB3 /* combinedDataSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = B206A73E2FB8E4A200906CB3 /* combinedDataSources.swift */; };
@@ -247,6 +248,8 @@
 		B2AEBC453073259D0067549B /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				AnkiDataManager.swift,
+				AnkiHelpers.swift,
 				GoogleDocsDataManager.swift,
 				GoogleDocsStructs.swift,
 				NotionDataManager.swift,
@@ -281,6 +284,7 @@
 				B2575D0F2EE123A000B82793 /* StoreKit.framework in Frameworks */,
 				B2EC7FCE2E80C86100613126 /* Supabase in Frameworks */,
 				B286AF3B2F5148CC0014AC64 /* KimchiKit in Frameworks */,
+				A61D2B4C3100000000000001 /* CZstd in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -470,6 +474,9 @@
 				B2AEBC433073255F0067549B /* PluginAppProviders */,
 			);
 			name = Rep;
+			packageProductDependencies = (
+				A61D2B4C3100000000000002 /* CZstd */,
+			);
 			productName = MuscleMemory;
 			productReference = B2B837C32BCB102F00BBC748 /* Rep.app */;
 			productType = "com.apple.product-type.application";
@@ -536,6 +543,7 @@
 			packageReferences = (
 				B2EC7FCC2E80C7C600613126 /* XCRemoteSwiftPackageReference "supabase-swift" */,
 				B2C848462F51438F00D32365 /* XCLocalSwiftPackageReference "KimchiKit" */,
+				A61D2B4C3100000000000003 /* XCLocalSwiftPackageReference "CZstd" */,
 			);
 			productRefGroup = B2B837C42BCB102F00BBC748 /* Products */;
 			projectDirPath = "";
@@ -726,7 +734,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.1.5;
+				MARKETING_VERSION = 2.3.7;
 				PRODUCT_BUNDLE_IDENTIFIER = MuscleMemory.KimchiLabs.com.DynamicRepExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -760,7 +768,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.1.5;
+				MARKETING_VERSION = 2.3.7;
 				PRODUCT_BUNDLE_IDENTIFIER = MuscleMemory.KimchiLabs.com.DynamicRepExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -806,7 +814,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = L96XRPBK46;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -906,7 +914,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.1.5;
+				MARKETING_VERSION = 2.3.7;
 				PRODUCT_BUNDLE_IDENTIFIER = MuscleMemory.KimchiLabs.com.beta.DynamicRepExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -978,7 +986,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = L96XRPBK46;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -1047,7 +1055,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = L96XRPBK46;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -1261,6 +1269,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		A61D2B4C3100000000000003 /* XCLocalSwiftPackageReference "CZstd" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = CZstd;
+		};
 		B2C848462F51438F00D32365 /* XCLocalSwiftPackageReference "KimchiKit" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = KimchiKit;
@@ -1279,6 +1291,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		A61D2B4C3100000000000002 /* CZstd */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A61D2B4C3100000000000003 /* XCLocalSwiftPackageReference "CZstd" */;
+			productName = CZstd;
+		};
 		B286AF3A2F5148CC0014AC64 /* KimchiKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = B2C848462F51438F00D32365 /* XCLocalSwiftPackageReference "KimchiKit" */;

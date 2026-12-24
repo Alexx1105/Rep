@@ -91,10 +91,11 @@ struct RepApp: App {
     @MainActor
     enum AppCentralContainer {
         static let shared: ModelContainer = try! ModelContainer(for: UserEmail.self, UserPageTitle.self, UserPageContent.self,
-                                                                   AuthToken.self, SyncUserContentPage.self, NotionPageMetaData.self,
-                                                                   DeletedPage.self, OpenAIChat.self, OpenAIMeta.self, RepDesktopTranscription.self,
-                                                                   RepMobileTranscription.self, ObsidianPageTitle.self, ObsidianPageContent.self,
-                                                                   GooglePageTitle.self, GooglePageContent.self, McpNotes.self)
+                                                                     AuthToken.self, SyncUserContentPage.self, NotionPageMetaData.self,
+                                                                     DeletedPage.self, OpenAIChat.self, OpenAIMeta.self, RepDesktopTranscription.self,
+                                                                     RepMobileTranscription.self, ObsidianPageTitle.self, ObsidianPageContent.self,
+                                                                     GooglePageTitle.self, GooglePageContent.self, McpNotes.self, AnkiPageTitle.self,
+                                                                     AnkiPageContent.self)
     }
     
     @AppStorage("appearence.toggle") private var toggleEnabled = false
@@ -318,6 +319,7 @@ private struct NotesSettingsDestination: View {
     @Query private var desktopNotes: [RepDesktopTranscription]
     @Query private var mobileNotes: [RepMobileTranscription]
     @Query private var obisidanPages: [ObsidianPageTitle]
+    @Query private var ankiPages: [AnkiPageTitle]
     @Query private var googlePages: [GooglePageTitle]
     @Query private var mcpNotes: [McpNotes]
     @Environment(\.dismiss) private var dismiss
@@ -328,6 +330,7 @@ private struct NotesSettingsDestination: View {
         + desktopNotes.filter { $0.userId == pageID }.map { .repDesktopTranscription($0) }
         + mobileNotes.filter { $0.userId == pageID }.map { .repMobileTranscription($0) }
         + obisidanPages.filter { $0.pageID == pageID }.map { .obsidianPageTitle($0) }
+        + ankiPages.filter { $0.pageID == pageID }.map { .ankiPageTitle($0) }
         + googlePages.filter { $0.pageID == pageID }.map { .googlePageTitle($0) }
         + mcpNotes.filter { $0.pageID == pageID }.map { .mcpNotes($0) }
     }

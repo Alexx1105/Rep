@@ -25,6 +25,7 @@ struct MainMenu: View {
     @Query var repDesktopTranscriptions: [RepDesktopTranscription]
     @Query var repMobileTranscriptions: [RepMobileTranscription]
     @Query var obsidianPages: [ObsidianPageTitle]
+    @Query var ankiPages: [AnkiPageTitle]
     @Query var googlePages: [GooglePageTitle]
     @Query var mcpNotes: [McpNotes]
     
@@ -111,7 +112,7 @@ struct MainMenu: View {
     var mainMenuSources: [CombinedDataSource] {
         pageTitles.map{ .notionContent($0)} + openaiChat.map {.openaiChatContent($0)} +
         repDesktopTranscriptions.map { .repDesktopTranscription($0)} + repMobileTranscriptions.map { .repMobileTranscription($0)} +
-        obsidianPages.map { .obsidianPageTitle($0)} + googlePages.map { .googlePageTitle($0)} + mcpNotes.map { .mcpNotes($0)}
+        obsidianPages.map { .obsidianPageTitle($0)} + ankiPages.map { .ankiPageTitle($0)} + googlePages.map { .googlePageTitle($0)} + mcpNotes.map { .mcpNotes($0)}
     }
     
     private var filteredMainMenuSources: [CombinedDataSource] {
@@ -121,7 +122,7 @@ struct MainMenu: View {
                 return true
             case .pluginProivderNotes:
                 switch source {
-                case .notionContent, .obsidianPageTitle, .googlePageTitle:
+                case .notionContent, .obsidianPageTitle, .ankiPageTitle, .googlePageTitle:
                     return true
                 default:
                     return false
@@ -246,6 +247,8 @@ struct MainMenu: View {
                             try context.delete(model: RepMobileTranscription.self, where: #Predicate {deleteTabIDs.contains($0.userId)})
                             try context.delete(model: ObsidianPageTitle.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
                             try context.delete(model: ObsidianPageContent.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
+                            try context.delete(model: AnkiPageTitle.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
+                            try context.delete(model: AnkiPageContent.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
                             try context.delete(model: GooglePageTitle.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
                             try context.delete(model: GooglePageContent.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
                             try context.delete(model: McpNotes.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
