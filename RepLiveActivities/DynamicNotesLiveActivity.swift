@@ -23,6 +23,7 @@ struct AppLogo: View {
 
 struct DynamicRepLiveActivity: Widget {
     var rendersMarkdown = true
+    private let expandedHeaderInset: CGFloat = 22
     
     enum CodingKeys: String, CodingKey {
         case plainText = "plain_text"
@@ -64,30 +65,26 @@ struct DynamicRepLiveActivity: Widget {
                             .background(Capsule().foregroundStyle(Color.intervalBlue).opacity(0.2))
                         
                     }.frame(alignment: .leading)
-                        .padding(.leading, 22)
+                        .padding(.leading, expandedHeaderInset)
                 }
                 
                 DynamicIslandExpandedRegion(.center) {}    ///Empty for now
                 
                 DynamicIslandExpandedRegion(.trailing) {
-                    HStack(alignment: .center) {
-                        Spacer(minLength: 80)
-                        if let url = context.attributes.notesSettingsURL {
-                            Link(destination: url) {
-                                Image(systemName: "clock.arrow.trianglehead.2.counterclockwise.rotate.90")
-                                    .foregroundStyle(Color.mmBackground)
-                                    .frame(width: 52, height: 30)
-                                    .background {
-                                        Capsule().foregroundStyle(Color.kimchilabs.opacity(0.8))
-                                    }
-                                    .contentShape(Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Open this page’s note settings")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, 2)
-                      
+                    if let url = context.attributes.notesSettingsURL {
+                        Link(destination: url) {
+                            Image(systemName: "clock.arrow.trianglehead.2.counterclockwise.rotate.90")
+                                .foregroundStyle(Color.mmBackground)
+                                .frame(width: 52, height: 30)
+                                .background {
+                                    Capsule().foregroundStyle(Color.kimchilabs.opacity(0.8))
+                                }
+                                .contentShape(Capsule())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Open this page’s note settings")
+                        .padding(.top, 2)
+                        .padding(.trailing, expandedHeaderInset)
                     }
                 }
                 
