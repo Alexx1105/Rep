@@ -281,7 +281,8 @@ struct ImportedNotes: View {
                                 .filter { !$0.isEmpty }
                                 .joined(separator: "\n\n")
                             ScrollView {
-                                AINotesContentView(text: noteText, rendersMarkdown: true, usesLazyStack: true)
+                                AINotesContentView(text: noteText, rendersMarkdown: true, usesLazyStack: true, showsMarkdownLinkIcons: true)
+                                    .tint(Color.intervalBlueLight)
                                     .padding(.horizontal, 16)
                                 Spacer().frame(height: 30)
                             }

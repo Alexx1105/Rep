@@ -72,7 +72,7 @@ final class AnkiDataManager: ObservableObject {
         for byteOffset in stride(from: ankiByteData.count - 22, through: max(0, ankiByteData.count - 65_557), by:  -1) {
             if ankiHelper.readUInt32(data: ankiByteData, offset: byteOffset) == signature {
                 let centralDirectoryOffset: Int = Int(ankiHelper.readUInt32(data: ankiByteData, offset: byteOffset + 16))
-                let decodedData: Data = try await readAndExtractFileSpecs(ankiByteData: ankiByteData, byteOffset: centralDirectoryOffset)
+                let decodedData: Data = try await readAndTraverseFileSpecs(ankiByteData: ankiByteData, byteOffset: centralDirectoryOffset)
                 let notes: [[String]] = try await queryAnkiSql(decodedData: decodedData)
                 return notes.map { fields in
                     fields.map { ankiHelper.convertHTMLToMarkdown(html: $0) }.joined(separator: "\n")
@@ -82,8 +82,9 @@ final class AnkiDataManager: ObservableObject {
         throw ErrorDesc.parsingError
     }
     
-    private func readAndExtractFileSpecs(ankiByteData: Data, byteOffset: Int) async throws -> Data {
+    private func readAndTraverseFileSpecs(ankiByteData: Data, byteOffset: Int) async throws -> Data {
         var advanceCursor: Int = byteOffset
+        var entryOffset: Int?
         
         while advanceCursor + 46 <= ankiByteData.count {
             let fileNameLength: Int = Int(ankiHelper.readUInt16(data: ankiByteData, offset: advanceCursor + 28))
@@ -105,10 +106,21 @@ final class AnkiDataManager: ObservableObject {
                     return try ankiHelper.decodeZstandard(bytePayload)
                 }
                 return bytePayload
+            } else {
+                if extractedFileName == "collection.anki2" {
+                    entryOffset = advanceCursor
+                }
             }
             advanceCursor += 46 + fileNameLength + extraLengthMeta + commentLengthMeta
         }
-        throw ErrorDesc.extractError
+        guard let entryOffset else { throw ErrorDesc.extractError }
+        
+        let compressedSize = Int(ankiHelper.readUInt32(data: ankiByteData, offset: entryOffset + 20))
+        let uncompressedSize = Int(ankiHelper.readUInt32(data: ankiByteData, offset: entryOffset + 24))
+        let localHeaderOffset = Int(ankiHelper.readUInt32(data: ankiByteData, offset: entryOffset + 42))
+        let compressionMethod = ankiHelper.readUInt16(data: ankiByteData, offset: entryOffset + 10)
+
+        return try await getAnkiByteCollection(ankiByteData: ankiByteData, localHeaderOffset: localHeaderOffset, compressedSize: compressedSize, uncompressedSize: uncompressedSize, compressionMethod: compressionMethod)
     }
     
     private func getAnkiByteCollection(ankiByteData: Data, localHeaderOffset: Int, compressedSize: Int, uncompressedSize: Int, compressionMethod: UInt16) async throws -> Data {

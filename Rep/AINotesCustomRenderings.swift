@@ -12,6 +12,7 @@ struct AINotesContentView: View {
     var rendersMarkdown = false
     var stripsLeadingBullets = false
     var usesLazyStack = false
+    var showsMarkdownLinkIcons = false
     
     private var lines: [String] {
         text.components(separatedBy: .newlines).compactMap { line in
@@ -29,7 +30,23 @@ struct AINotesContentView: View {
     }
 
     private func markdownText(_ content: String) -> Text {
-        Text(InlineMarkdown.parse(content))
+        let markdown = InlineMarkdown.parse(content)
+        guard showsMarkdownLinkIcons else { return Text(markdown) }
+
+        var text = Text("")
+        for (link, range) in markdown.runs[\.link] {
+            let segment = Text(AttributedString(markdown[range]))
+            if link != nil {
+                let icon = Text(Image(systemName: "link.circle"))
+                    .foregroundStyle(.tint)
+                
+                let gap = Text("\u{2060}").tracking(5)
+                text = Text("\(text)\(segment)\(gap) \(icon)")
+            } else {
+                text = Text("\(text)\(segment)")
+            }
+        }
+        return text
     }
 
     private func bullet(_ text: Text) -> some View {
