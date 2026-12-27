@@ -38,12 +38,18 @@ final class AnkiDataManager: ObservableObject {
             
             guard fileUrl.pathExtension.lowercased() == "apkg" else { throw ErrorDesc.fileProcessingError }
             
-            let chunkedRows: [String] = try await parseAnkiFile(fileUrl: fileUrl)
+            let pageID: String = "anki:\(UUID().uuidString)"
+            let mediaDirectory = URL.applicationSupportDirectory.appending(component: "AnkiMedia", directoryHint: .isDirectory).appending(component: pageID, directoryHint: .isDirectory)
+            var didSavePage = false
+            defer {
+                if !didSavePage { try? FileManager.default.removeItem(at: mediaDirectory) }
+            }
+            
+            let chunkedRows: [String] = try await parseAnkiFile(fileUrl: fileUrl, mediaDirectory: mediaDirectory)
             guard !chunkedRows.isEmpty else { throw ErrorDesc.fileProcessingError }
             let ankiFileContent: String = chunkedRows.joined(separator: "\n\n")
             
             let pageTitle: String = fileUrl.deletingPathExtension().lastPathComponent
-            let pageID: String = "anki:\(UUID().uuidString)"
             
             let title: AnkiPageTitle = AnkiPageTitle(pageID: pageID, text: pageTitle, emoji: nil)
             let content: AnkiPageContent = AnkiPageContent(pageID: pageID, userContentPage: ankiFileContent)
@@ -52,6 +58,7 @@ final class AnkiDataManager: ObservableObject {
             context.insert(title)
             context.insert(content)
             try context.save()
+            didSavePage = true
             
             Task {
                 let token: String = await PushTokenManager.generatePushToken()
@@ -65,65 +72,79 @@ final class AnkiDataManager: ObservableObject {
     }
     
     let signature: UInt32 = 0x06054b50      ///Byte signature for .zip aka EOCD
-    private func parseAnkiFile(fileUrl: URL) async throws -> [String] {
+    private func parseAnkiFile(fileUrl: URL, mediaDirectory: URL) async throws -> [String] {
         let ankiByteData: Data = try Data(contentsOf: fileUrl)
         guard ankiByteData.count >= 22 else { throw ErrorDesc.parsingError }
         
         for byteOffset in stride(from: ankiByteData.count - 22, through: max(0, ankiByteData.count - 65_557), by:  -1) {
             if ankiHelper.readUInt32(data: ankiByteData, offset: byteOffset) == signature {
                 let centralDirectoryOffset: Int = Int(ankiHelper.readUInt32(data: ankiByteData, offset: byteOffset + 16))
-                let decodedData: Data = try await readAndTraverseFileSpecs(ankiByteData: ankiByteData, byteOffset: centralDirectoryOffset)
+                let centralDirectorySize: Int = Int(ankiHelper.readUInt32(data: ankiByteData, offset: byteOffset + 12))
+                let centralDirectoryEnd: Int = centralDirectoryOffset + centralDirectorySize
+                guard centralDirectoryEnd <= byteOffset else { throw ErrorDesc.extractError }
+                
+                let entryOffsets: [String: Int] = try readAndTraverseFileSpecs(ankiByteData: ankiByteData, centralDirectory: centralDirectoryOffset..<centralDirectoryEnd)
+                let collectionNames: [String] = ["collection.anki21b", "collection.anki21", "collection.anki2"]
+                
+                guard let collectionName = collectionNames.first(where: { entryOffsets[$0] != nil }), let offset = entryOffsets[collectionName] else { throw ErrorDesc.extractError }
+                
+                let payload: Data = try await extractZipEntry(ankiByteData: ankiByteData, entryOffset: offset)
+                let isModern: Bool = collectionName == "collection.anki21b"
+                let decodedData: Data = isModern ? try ankiHelper.decodeZstandard(payload) : payload
                 let notes: [[String]] = try await queryAnkiSql(decodedData: decodedData)
-                return notes.map { fields in
+                let rows: [String] = notes.map { fields in
                     fields.map { ankiHelper.convertHTMLToMarkdown(html: $0) }.joined(separator: "\n")
                 }
+                
+                do {
+                    try await ankiHelper.extractImages(rows: rows, entryOffsets: entryOffsets, isModern: isModern, mediaDirectory: mediaDirectory) { entryOffset in
+                        try await self.extractZipEntry(ankiByteData: ankiByteData, entryOffset: entryOffset)
+                    }
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    print("[anki] Media extraction failed", ErrorDesc.extractError, error)
+                }
+                return rows
             }
         }
         throw ErrorDesc.parsingError
     }
     
-    private func readAndTraverseFileSpecs(ankiByteData: Data, byteOffset: Int) async throws -> Data {
-        var advanceCursor: Int = byteOffset
-        var entryOffset: Int?
+    private func readAndTraverseFileSpecs(ankiByteData: Data, centralDirectory: Range<Int>) throws -> [String: Int] {
+        var advanceCursor: Int = centralDirectory.lowerBound
+        var entryOffsets: [String: Int] = [:]
         
-        while advanceCursor + 46 <= ankiByteData.count {
+        while advanceCursor < centralDirectory.upperBound {     ///0x02014b50 is the individual file entry signature
+            guard advanceCursor + 46 <= centralDirectory.upperBound, ankiHelper.readUInt32(data: ankiByteData, offset: advanceCursor) == 0x02014b50 else { throw ErrorDesc.extractError }
+            
             let fileNameLength: Int = Int(ankiHelper.readUInt16(data: ankiByteData, offset: advanceCursor + 28))
             let extraLengthMeta: Int = Int(ankiHelper.readUInt16(data: ankiByteData, offset: advanceCursor + 30))
             let commentLengthMeta: Int = Int(ankiHelper.readUInt16(data: ankiByteData, offset: advanceCursor + 32))
             
             let fileNameStart: Int = advanceCursor + 46
-            let extractedFileName: String = String(decoding: ankiByteData[fileNameStart..<(fileNameStart + fileNameLength)], as: UTF8.self)
+            let fileNameEnd: Int = fileNameStart + fileNameLength
+            let nextEntry: Int = fileNameEnd + extraLengthMeta + commentLengthMeta
+            guard nextEntry <= centralDirectory.upperBound else { throw ErrorDesc.extractError }
             
-            if extractedFileName == "collection.anki21" || extractedFileName == "collection.anki21b" {
-                let compressedSize: Int = Int(ankiHelper.readUInt32(data: ankiByteData, offset: advanceCursor + 20))
-                let uncompressedSize: Int = Int(ankiHelper.readUInt32(data: ankiByteData, offset: advanceCursor + 24))
-                let localHeaderOffset: Int = Int(ankiHelper.readUInt32(data: ankiByteData, offset: advanceCursor + 42))
-                let compressionMethod: UInt16 = UInt16(ankiHelper.readUInt16(data: ankiByteData, offset: advanceCursor + 10))
-                
-                let bytePayload = try await getAnkiByteCollection(ankiByteData: ankiByteData, localHeaderOffset: localHeaderOffset, compressedSize: compressedSize, uncompressedSize: uncompressedSize, compressionMethod: compressionMethod)
-                
-                if extractedFileName == "collection.anki21b" {      ///for newer anki deck files
-                    return try ankiHelper.decodeZstandard(bytePayload)
-                }
-                return bytePayload
-            } else {
-                if extractedFileName == "collection.anki2" {
-                    entryOffset = advanceCursor
-                }
-            }
-            advanceCursor += 46 + fileNameLength + extraLengthMeta + commentLengthMeta
+            let extractedFileName: String = String(decoding: ankiByteData[fileNameStart..<fileNameEnd], as: UTF8.self)
+            entryOffsets[extractedFileName] = advanceCursor
+            advanceCursor = nextEntry
         }
-        guard let entryOffset else { throw ErrorDesc.extractError }
-        
+        return entryOffsets
+    }
+    
+    private func extractZipEntry(ankiByteData: Data, entryOffset: Int) async throws -> Data {           ///byte offsets for extracting media headers for images
         let compressedSize = Int(ankiHelper.readUInt32(data: ankiByteData, offset: entryOffset + 20))
         let uncompressedSize = Int(ankiHelper.readUInt32(data: ankiByteData, offset: entryOffset + 24))
         let localHeaderOffset = Int(ankiHelper.readUInt32(data: ankiByteData, offset: entryOffset + 42))
         let compressionMethod = ankiHelper.readUInt16(data: ankiByteData, offset: entryOffset + 10)
-
-        return try await getAnkiByteCollection(ankiByteData: ankiByteData, localHeaderOffset: localHeaderOffset, compressedSize: compressedSize, uncompressedSize: uncompressedSize, compressionMethod: compressionMethod)
+        
+        return try await getAnkiByteCollection(ankiByteData: ankiByteData,localHeaderOffset: localHeaderOffset, compressedSize: compressedSize, uncompressedSize: uncompressedSize, compressionMethod: compressionMethod)
     }
     
     private func getAnkiByteCollection(ankiByteData: Data, localHeaderOffset: Int, compressedSize: Int, uncompressedSize: Int, compressionMethod: UInt16) async throws -> Data {
+        guard localHeaderOffset + 30 <= ankiByteData.count else { throw ErrorDesc.extractError }
         let fileByteContent: Int = Int(ankiHelper.readUInt16(data: ankiByteData, offset: localHeaderOffset + 26))
         let fileByteExtraLength: Int = Int(ankiHelper.readUInt16(data: ankiByteData, offset: localHeaderOffset + 28))
         let dataStart: Int = localHeaderOffset + 30 + fileByteContent + fileByteExtraLength
@@ -132,6 +153,7 @@ final class AnkiDataManager: ObservableObject {
         let compresedByteData: Data = ankiByteData.subdata(in: dataStart..<(dataStart + compressedSize))
         
         if compressionMethod == 8 {
+            guard compressedSize > 0, uncompressedSize > 0 else { throw ErrorDesc.extractError }
             let destinationBuffer: UnsafeMutablePointer = UnsafeMutablePointer<UInt8>.allocate(capacity: uncompressedSize)
             defer { destinationBuffer.deallocate() }
             

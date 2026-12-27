@@ -4,11 +4,12 @@
 //
 //  Created by alex haidar on 4/13/24.
 //
-
 import SwiftUI
 import Foundation
 import SwiftData
 import OSLog
+import UIKit
+
 
 struct ImportedNotes: View {
     let pageID: String
@@ -31,7 +32,9 @@ struct ImportedNotes: View {
     @State var obsidianPageBlocks: [ObsidianPageContent] = []
     @State var ankiPageBlocks: [AnkiPageContent] = []
     @State var googlePageBlocks: [GooglePageContent] = []
+   
     let titleSource: CombinedDataSource
+    var ankiImageLoader: ((URL) -> UIImage?)? = nil
     
     
     private var bottomBlur: some View {
@@ -93,7 +96,7 @@ struct ImportedNotes: View {
                                 .fontWeight(.semibold)
                                 .truncationMode(.middle)
                                 .lineLimit(1)
-
+                            
                             Image("obsidian")
                                 .resizable()
                                 .scaledToFit()
@@ -109,7 +112,7 @@ struct ImportedNotes: View {
                                 .fontWeight(.semibold)
                                 .truncationMode(.middle)
                                 .lineLimit(1)
-
+                            
                             Image("anki")
                                 .resizable()
                                 .scaledToFit()
@@ -125,7 +128,7 @@ struct ImportedNotes: View {
                                 .fontWeight(.semibold)
                                 .truncationMode(.middle)
                                 .lineLimit(1)
-
+                            
                             Image("googleDocs")
                                 .resizable()
                                 .scaledToFit()
@@ -172,7 +175,7 @@ struct ImportedNotes: View {
                                     .truncationMode(.middle)
                                     .lineLimit(1)
                             }
-
+                            
                             Image("mcpLogo")
                                 .resizable()
                                 .scaledToFit()
@@ -181,7 +184,7 @@ struct ImportedNotes: View {
                                 .padding(.trailing)
                                 .opacity(textOpacity)
                         }
-
+                        
                     case .repDesktopTranscription(let desktopNotes):
                         if !desktopNotes.fullNotes.isEmpty {
                             
@@ -281,9 +284,17 @@ struct ImportedNotes: View {
                                 .filter { !$0.isEmpty }
                                 .joined(separator: "\n\n")
                             ScrollView {
-                                AINotesContentView(text: noteText, rendersMarkdown: true, usesLazyStack: true, showsMarkdownLinkIcons: true)
-                                    .tint(Color.intervalBlueLight)
-                                    .padding(.horizontal, 16)
+                                AINotesContentView(
+                                    text: noteText,
+                                    rendersMarkdown: true,
+                                    usesLazyStack: true,
+                                    showsMarkdownLinkIcons: true,
+                                    loadMarkdownImage: ankiImageLoader ?? { source in
+                                        AINotesContentView.loadAnkiImage(source, pageID: pageID)
+                                    }
+                                )
+                                .tint(Color.intervalBlueLight)
+                                .padding(.horizontal, 16)
                                 Spacer().frame(height: 30)
                             }
                         }
@@ -455,6 +466,33 @@ struct ImportedNotes: View {
 }
 
 
+struct ImportedNoteImage: View {
+    let image: UIImage?
+    let altText: String
+    
+    private var label: String { altText.isEmpty ? "Imported image" : altText }
+    
+    var body: some View {
+        if let image {
+            let shape = RoundedRectangle(cornerRadius: 12)
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFit()
+                .frame(maxHeight: 160)
+                .clipShape(shape)
+                .overlay {
+                    shape.strokeBorder(Color.gray.opacity(0.28), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+                .accessibilityLabel(Text(label))
+        } else {
+            Label(altText.isEmpty ? "Image unavailable" : altText, systemImage: "photo")
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+
 extension CombinedDataSource {
     var isRepTranscription: Bool {
         switch self {
@@ -487,25 +525,25 @@ extension CombinedDataSource {
                 title: "Mobile transcription preview",
                 fullTranscript: """
                 Speaker 1: This is a preview transcript captured from the desktop helper. The speaker is reviewing a long meeting recap, calling out decisions, follow-up tasks, and a handful of study-worthy details that should become durable notes inside Rep.
-
+                
                 Speaker 1: The meeting started with a quick recap of what we shipped last week, then moved into the parts of the experience that still feel a little rough. The main focus was the imported notes screen, especially how transcription content should behave when the user switches between a clean summary and the raw transcript.
-
+                
                 Speaker 2: One thing we noticed is that desktop recordings tend to be much longer than mobile recordings. A user might capture a lecture, a team call, a tutoring session, or a long study review, so the transcript view needs to handle a lot of text without feeling cramped or broken.
-
+                
                 Speaker 1: The summary view should feel polished and easy to scan, but the transcript view has a different job. It needs to preserve the original wording, including repeated phrases, partial thoughts, and the natural rhythm of someone speaking out loud. That makes spacing, line height, and bottom padding really important.
-
+                
                 Speaker 2: We also talked about the tab picker. It should stay visually present over the content, but the content still needs to scroll underneath it. The final transcript lines should be able to move above the picker so nothing important gets hidden behind the overlay or the bottom blur.
-
+                
                 Speaker 1: Another detail is that raw transcripts can include multiple speakers, timestamps, corrections, and ideas that do not become useful until later. The preview should be long enough to reveal whether the monospaced style feels readable across a full screen of content.
-
+                
                 Speaker 2: If the text is too faint, the transcript feels disabled. If it is too strong, it competes with the summary view. The goal is for it to feel like source material: readable, selectable, and honest about being raw, but still comfortable enough to scan.
-
+                
                 Speaker 1: We should also test how the header behaves while this content is on screen. Long imported transcription titles can come from the first few words of the note, and those titles may be awkward or dense. The layout should truncate gracefully without pushing the waveform icon or back button into strange positions.
-
+                
                 Speaker 2: The bottom of the screen is the most important stress test here. When the transcript is long, the user should be able to scroll all the way to the end and still read the final paragraph clearly. The picker can float above the content, but the scroll view needs enough extra height at the bottom.
-
+                
                 Speaker 1: This final section exists mostly to make the preview feel like a real desktop transcript instead of a tiny placeholder. It should create enough vertical content to test scrolling, text selection, line wrapping, opacity, safe-area behavior, the bottom blur, and the selected tab state inside the preview canvas.
-
+                
                 Speaker 2: After reviewing the preview, the next step would be to tune the bottom spacer, adjust the transcript opacity if needed, and make sure switching between Notes and Transcript does not cause the layout to jump in a distracting way.
                 """,
             )
@@ -521,25 +559,25 @@ extension CombinedDataSource {
                 userId: "preview-desktop-id",
                 fullTranscript: """
                 Speaker 1: This is a preview transcript captured from the desktop helper. The speaker is reviewing a long meeting recap, calling out decisions, follow-up tasks, and a handful of study-worthy details that should become durable notes inside Rep.
-
+                
                 Speaker 1: The meeting started with a quick recap of what we shipped last week, then moved into the parts of the experience that still feel a little rough. The main focus was the imported notes screen, especially how transcription content should behave when the user switches between a clean summary and the raw transcript.
-
+                
                 Speaker 2: One thing we noticed is that desktop recordings tend to be much longer than mobile recordings. A user might capture a lecture, a team call, a tutoring session, or a long study review, so the transcript view needs to handle a lot of text without feeling cramped or broken.
-
+                
                 Speaker 1: The summary view should feel polished and easy to scan, but the transcript view has a different job. It needs to preserve the original wording, including repeated phrases, partial thoughts, and the natural rhythm of someone speaking out loud. That makes spacing, line height, and bottom padding really important.
-
+                
                 Speaker 2: We also talked about the tab picker. It should stay visually present over the content, but the content still needs to scroll underneath it. The final transcript lines should be able to move above the picker so nothing important gets hidden behind the overlay or the bottom blur.
-
+                
                 Speaker 1: Another detail is that raw transcripts can include multiple speakers, timestamps, corrections, and ideas that do not become useful until later. The preview should be long enough to reveal whether the monospaced style feels readable across a full screen of content.
-
+                
                 Speaker 2: If the text is too faint, the transcript feels disabled. If it is too strong, it competes with the summary view. The goal is for it to feel like source material: readable, selectable, and honest about being raw, but still comfortable enough to scan.
-
+                
                 Speaker 1: We should also test how the header behaves while this content is on screen. Long imported transcription titles can come from the first few words of the note, and those titles may be awkward or dense. The layout should truncate gracefully without pushing the waveform icon or back button into strange positions.
-
+                
                 Speaker 2: The bottom of the screen is the most important stress test here. When the transcript is long, the user should be able to scroll all the way to the end and still read the final paragraph clearly. The picker can float above the content, but the scroll view needs enough extra height at the bottom.
-
+                
                 Speaker 1: This final section exists mostly to make the preview feel like a real desktop transcript instead of a tiny placeholder. It should create enough vertical content to test scrolling, text selection, line wrapping, opacity, safe-area behavior, the bottom blur, and the selected tab state inside the preview canvas.
-
+                
                 Speaker 2: After reviewing the preview, the next step would be to tune the bottom spacer, adjust the transcript opacity if needed, and make sure switching between Notes and Transcript does not cause the layout to jump in a distracting way.
                 """,
                 fullNotes: """
@@ -590,28 +628,60 @@ extension CombinedDataSource {
                 title: "Study Notes",
                 content: """
                 # Study Notes
-
+                
                 ## Active Recall
-
+                
                 **Active recall** means retrieving an answer from memory before checking your notes.
-
+                
                 - Close your notes and explain the idea in your own words.
                 - Check your answer and mark anything you missed.
-
+                
                 ## Spaced Repetition
-
+                
                 Space reviews farther apart as the material becomes *easier to remember*.
-
+                
                 1. Review a new concept today.
                 2. Try recalling it tomorrow.
                 3. Revisit tough questions during your next `review` session.
-
+                
                 > Try answering a question before looking at the explanation.
                 """
             )
         )
     )
     .modelContainer(for: [UserPageTitle.self, McpNotes.self], inMemory: true)
+}
+
+#Preview("Anki Notes — Images") {
+    let pageID = "anki:preview-images"
+    let title = AnkiPageTitle(pageID: pageID, text: "Anki Image Review")
+    let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+    let container = try! ModelContainer(
+        for: UserPageTitle.self, AnkiPageTitle.self, AnkiPageContent.self,
+        configurations: configuration
+    )
+    container.mainContext.insert(title)
+    container.mainContext.insert(AnkiPageContent(pageID: pageID, userContentPage: """
+        ## Identify the app from its icon
+        
+        ![Rep app icon](rep-icon.png)
+        
+        **Answer:** Rep.
+        
+        ---
+        
+        ![A referenced image that is missing](missing.png)
+        """))
+    
+    return ImportedNotes(
+        pageID: pageID,
+        titleSource: .ankiPageTitle(title),
+        ankiImageLoader: { source in
+            guard source.lastPathComponent == "rep-icon.png" else { return nil }
+            return UIImage(named: "repMini")
+        }
+    )
+    .modelContainer(container)
 }
 
 #Preview("Notion") {

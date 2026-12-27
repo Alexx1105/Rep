@@ -8,6 +8,7 @@
 import Foundation
 import libxml2
 import CZstd
+import KimchiKit
 
 
 final class AnkiHelper {
@@ -54,6 +55,104 @@ final class AnkiHelper {
         }
     }
 
+    @MainActor
+    func extractImages(rows: [String], entryOffsets: [String: Int], isModern: Bool, mediaDirectory: URL, extractEntry: (Int) async throws -> Data) async throws {
+        guard let manifestOffset = entryOffsets["media"] else { return }
+    
+        let imageLines = rows.lazy.filter { $0.contains("![") }.flatMap { $0.components(separatedBy: .newlines) }
+        let referencedNames: Set<String> = Set(imageLines.filter { $0.contains("![") }.flatMap { line in
+            InlineMarkdown.parse(line).runs.compactMap { run -> String? in
+                
+                guard let source = run.imageURL, source.scheme == nil, source.host == nil, source.path == source.lastPathComponent else { return nil }
+                return source.lastPathComponent
+            }
+        })
+        
+        guard !referencedNames.isEmpty else { return }
+
+        let manifest = try await extractEntry(manifestOffset)
+        let filenames = isModern ? try decodeModernMediaManifest(manifest) : try JSONDecoder().decode([String: String].self, from: manifest)
+        let images = filenames.filter { referencedNames.contains($0.value) && isMediaFilename($0.value) }
+        
+        guard !images.isEmpty else { return }
+
+        try FileManager.default.createDirectory(at: mediaDirectory, withIntermediateDirectories: true)
+        for (entryName, filename) in images {
+            try Task.checkCancellation()
+            guard let offset = entryOffsets[entryName] else { continue }
+            do {
+                let payload = try await extractEntry(offset)
+                let imageData = isModern ? try decodeZstandard(payload) : payload
+                let imageURL = mediaDirectory.appending(component: filename, directoryHint: .notDirectory)
+                try imageData.write(to: imageURL, options: .atomic)
+            } catch {
+                print("[anki] Image extraction failed: \(error)")
+            }
+        }
+    }
+
+    func isMediaFilename(_ name: String) -> Bool {
+        !name.isEmpty && name != "." && name != ".." &&
+        !name.contains("/") && !name.contains("\\") && name.rangeOfCharacter(from: .controlCharacters) == nil
+    }
+
+    func decodeModernMediaManifest(_ compressed: Data) throws -> [String: String] {
+        let entries = try mediaFields(in: decodeZstandard(compressed), number: 1)
+        var filenames: [String: String] = [:]
+        for (index, entry) in entries.enumerated() {
+            guard let bytes = try mediaFields(in: entry, number: 1).first,
+                  let name = String(data: bytes, encoding: .utf8) else { throw ErrorDesc.extractError }
+            filenames[String(index)] = name
+        }
+        return filenames
+    }
+
+    
+    private func mediaFields(in data: Data, number: UInt64) throws -> [Data] {
+        var cursor = 0
+        var fields: [Data] = []
+
+        func readVarint() throws -> UInt64 {
+            var value: UInt64 = 0
+            for shift in stride(from: 0, through: 63, by: 7) {
+                guard cursor < data.count else { throw ErrorDesc.extractError }
+                let byte = data[cursor]
+                cursor += 1
+                guard shift < 63 || byte <= 1 else { throw ErrorDesc.extractError }
+                value |= UInt64(byte & 0x7F) << shift
+                if byte < 0x80 { return value }
+            }
+            throw ErrorDesc.extractError
+        }
+
+        while cursor < data.count {
+            let tag = try readVarint()
+            guard tag >> 3 != 0 else { throw ErrorDesc.extractError }
+            let length: Int
+            switch tag & 7 {
+            case 0:
+                _ = try readVarint()
+                continue
+            case 1:
+                length = 8
+            case 2:
+                guard let count = Int(exactly: try readVarint()) else { throw ErrorDesc.extractError }
+                length = count
+            case 5:
+                length = 4
+            default:
+                throw ErrorDesc.extractError
+            }
+            guard length <= data.count - cursor else { throw ErrorDesc.extractError }
+            let end = cursor + length
+            if tag >> 3 == number, tag & 7 == 2 {
+                fields.append(data.subdata(in: cursor..<end))
+            }
+            cursor = end
+        }
+        return fields
+    }
+
     func convertHTMLToMarkdown(html: String) -> String {
         guard html.contains("<") || html.contains("&"),
               let byteCount: Int32 = Int32(exactly: html.utf8.count) else { return html }
@@ -86,7 +185,12 @@ final class AnkiHelper {
         case "ul", "ol":
             return renderList(node, ordered: tag == "ol")
         case "img":
-            return escapeMarkdown(attribute("alt", node: node) ?? "")
+            let alt = escapeMarkdown((attribute("alt", node: node) ?? "").components(separatedBy: .newlines).joined(separator: " "))
+            guard let source = attribute("src", node: node) else { return alt }
+            let filename = source.removingPercentEncoding ?? source
+            let filenameCharacters = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+            guard isMediaFilename(filename), let destination = filename.addingPercentEncoding(withAllowedCharacters: filenameCharacters) else { return alt }
+            return "![\(alt)](\(destination))"
         case "pre":
             let text: String = textContent(node)
             let delimiter: String = codeDelimiter(text, minimumLength: 3)
@@ -125,6 +229,8 @@ final class AnkiHelper {
                   let url = URL(string: href), let scheme = url.scheme?.lowercased(),
                   ["http", "https", "mailto"].contains(scheme) else { return content }
             let destination = url.absoluteString.replacingOccurrences(of: "(", with: "%28").replacingOccurrences(of: ")", with: "%29")
+            // Swift's Markdown parser drops the image URL when the image is nested inside a link.
+            if content.contains("![") { return "\(content) [Open link](\(destination))" }
             return "[\(content)](\(destination))"
         case "span", "font":
             return renderInlineStyle(content, style: attribute("style", node: node) ?? "")
