@@ -2,9 +2,9 @@
 //  AnkiHelpers.swift
 //  Rep
 //
-/* Helpers for reading APKG ZIP metadata, and converting
-   Anki HTML fields into Markdown via node tree-traversal
-   for Rep's imported notes and Live Activities. */
+/* Helpers for reading APKG ZIP metadata, compression handling,
+   image extraction, and converting Anki HTML fields into Markdown
+   via node tree-traversal for Rep's imported notes and Live Activities. */
 import Foundation
 import libxml2
 import CZstd
