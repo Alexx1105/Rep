@@ -9,6 +9,7 @@ import ActivityKit
 import WidgetKit
 import SwiftUI
 import KimchiKit
+import UIKit
 
 
 struct AppLogo: View {
@@ -23,6 +24,7 @@ struct AppLogo: View {
 
 struct DynamicRepLiveActivity: Widget {
     var rendersMarkdown = true
+    var previewImage: UIImage? = nil
     private let expandedHeaderInset: CGFloat = 22
     
     enum CodingKeys: String, CodingKey {
@@ -37,7 +39,8 @@ struct DynamicRepLiveActivity: Widget {
                 
                 if rendersMarkdown {
                     card(title: context.state.plainText, settingsURL: context.attributes.notesSettingsURL,
-                         lines: context.state.userContentPage, compact: true, showsFencedCode: true)
+                         lines: context.state.userContentPage, compact: true, showsFencedCode: true,
+                         pageID: context.attributes.notesPageID, previewImage: previewImage)
                     .fixedSize(horizontal: false, vertical: false)
                     
                 } else {
@@ -91,7 +94,9 @@ struct DynamicRepLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     ExpandedIslandNoteView(
                         lines: context.state.userContentPage,
-                        rendersMarkdown: rendersMarkdown
+                        rendersMarkdown: rendersMarkdown,
+                        pageID: context.attributes.notesPageID,
+                        previewImage: previewImage
                     )
                     .padding(.horizontal, 20)
                     .padding(.bottom, 8)
@@ -264,4 +269,34 @@ extension DynamicRepAttributes.ContentState {
     DynamicRepAttributes.ContentState.markdownExample
     DynamicRepAttributes.ContentState.markdownDividerExample
     DynamicRepAttributes.ContentState.denseMarkdownExample
+}
+
+extension DynamicRepAttributes.ContentState {
+    fileprivate static var imageExample: Self {
+        Self(plainText: "Anki image review", userContentPage: [
+            "**Identify this logo.**",
+            "![Rep logo](preview.png)",
+            "**Answer:** Rep."
+        ])
+    }
+}
+
+private func ankiPreviewImage() -> UIImage? {
+    guard let logo = UIImage(named: "repMini") else { return nil }
+    let size = CGSize(width: AnkiLiveActivityMedia.thumbnailHeight, height: AnkiLiveActivityMedia.thumbnailHeight)
+    return UIGraphicsImageRenderer(size: size).image { _ in
+        logo.draw(in: CGRect(origin: .zero, size: size))
+    }
+}
+
+#Preview("Anki Image · Lock Screen", as: .content, using: DynamicRepAttributes.preview) {
+    DynamicRepLiveActivity(previewImage: ankiPreviewImage())
+} contentStates: {
+    DynamicRepAttributes.ContentState.imageExample
+}
+
+#Preview("Anki Image · Dynamic Island", as: .dynamicIsland(.expanded), using: DynamicRepAttributes.preview) {
+    DynamicRepLiveActivity(previewImage: ankiPreviewImage())
+} contentStates: {
+    DynamicRepAttributes.ContentState.imageExample
 }

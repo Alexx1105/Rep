@@ -184,6 +184,14 @@ struct RepApp: App {
                 }
                 isCheckingSession = false
             }
+            .task(id: isUserAuthed && !isCheckingSession) {
+                guard isUserAuthed, !isCheckingSession else { return }
+                let descriptor = FetchDescriptor<AnkiPageTitle>()
+                let pageIDs = (try? AppCentralContainer.shared.mainContext.fetch(descriptor))?.map(\.pageID) ?? []
+                for pageID in pageIDs where !Task.isCancelled {
+                    await AnkiLiveActivityThumbnailStore.shared.cache(pageID: pageID)
+                }
+            }
             .task(id: isUserAuthed && !isCheckingSession ? notifications.deviceToken : nil) {
                 guard isUserAuthed, !isCheckingSession, let token = notifications.deviceToken else { return }
                 do {

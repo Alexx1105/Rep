@@ -276,6 +276,7 @@ struct MainMenu: View {
                             let ids = Array(deleteMultipleTabs)
                             print("stored ids: \(deleteMultipleTabs)")
                             Task {
+                                await AnkiLiveActivityThumbnailStore.shared.remove(pageIDs: deleteTabIDs)
                                 do {
                                     try await delete(pageID: ids, mcpPageIDs: mcpPageIDs)
                                 } catch is CancellationError {

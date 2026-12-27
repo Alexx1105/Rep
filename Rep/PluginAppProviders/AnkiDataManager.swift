@@ -59,6 +59,7 @@ final class AnkiDataManager: ObservableObject {
             context.insert(content)
             try context.save()
             didSavePage = true
+            await AnkiLiveActivityThumbnailStore.shared.cache(pageID: pageID)
             
             Task {
                 let token: String = await PushTokenManager.generatePushToken()

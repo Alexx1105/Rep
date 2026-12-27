@@ -9,6 +9,8 @@ import Foundation
 import libxml2
 import CZstd
 import KimchiKit
+import ImageIO
+import UniformTypeIdentifiers
 
 
 final class AnkiHelper {
@@ -343,5 +345,52 @@ final class AnkiHelper {
         guard let value = xmlNodeGetContent(node) else { return "" }
         defer { xmlFree(value) }
         return String(cString: value)
+    }
+}
+
+actor AnkiLiveActivityThumbnailStore {
+    static let shared = AnkiLiveActivityThumbnailStore()
+
+    func cache(pageID: String) {
+        guard let directory = AnkiLiveActivityMedia.directory(for: pageID) else { return }
+        let originals = URL.applicationSupportDirectory
+            .appending(component: "AnkiMedia", directoryHint: .isDirectory)
+            .appending(component: pageID, directoryHint: .isDirectory)
+        guard let files = try? FileManager.default.contentsOfDirectory(at: originals, includingPropertiesForKeys: nil),
+              !files.isEmpty else { return }
+
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            for file in files {
+                try Task.checkCancellation()
+                let thumbnail = directory.appending(component: file.lastPathComponent)
+                guard !FileManager.default.fileExists(atPath: thumbnail.path),
+                      let source = CGImageSourceCreateWithURL(file as CFURL, nil),
+                      let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                        kCGImageSourceCreateThumbnailFromImageAlways: true,
+                        kCGImageSourceCreateThumbnailWithTransform: true,
+                        kCGImageSourceThumbnailMaxPixelSize: Int(AnkiLiveActivityMedia.thumbnailHeight * 3)
+                      ] as CFDictionary) else { continue }
+
+                let data = NSMutableData()
+                guard let encoder = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { continue }
+                CGImageDestinationAddImage(encoder, image, nil)
+                if CGImageDestinationFinalize(encoder) {
+                    try (data as Data).write(to: thumbnail, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                }
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            print("[anki] Live Activity thumbnail caching failed", error)
+        }
+    }
+
+    func remove(pageIDs: Set<String>) {
+        for pageID in pageIDs {
+            if let directory = AnkiLiveActivityMedia.directory(for: pageID) {
+                try? FileManager.default.removeItem(at: directory)
+            }
+        }
     }
 }
