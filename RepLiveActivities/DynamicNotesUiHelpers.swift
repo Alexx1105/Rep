@@ -8,6 +8,7 @@
 import Foundation
 import SwiftUI
 import KimchiKit
+import UIKit
 #if DEBUG
 import WidgetKit
 #endif
@@ -369,17 +370,133 @@ struct NoteBodyGradient: View {
     }
 }
 
+struct LiveActivityImageNoteView: View {
+    private enum Row {
+        case text([String])
+        case image(UIImage, String)
+    }
+
+    private let rows: [Row]
+    private let firstImage: Row
+    private let showsFencedCode: Bool
+    private let maxHeight: CGFloat
+    private let imageHeight: CGFloat
+
+    init?(lines: [String], pageID: String?, previewImage: UIImage?, showsFencedCode: Bool = false,
+          maxHeight: CGFloat, imageHeight: CGFloat = AnkiLiveActivityMedia.thumbnailHeight) {
+        let mediaDirectory = pageID.flatMap { AnkiLiveActivityMedia.directory(for: $0) }
+        guard mediaDirectory != nil || previewImage != nil else { return nil }
+
+        var rows: [Row] = []
+        var textLines: [String] = []
+        var firstImage: Row?
+        var isInCodeFence = false
+        for line in lines.flatMap({ $0.components(separatedBy: .newlines) }) {
+            if line.trimmingCharacters(in: .whitespaces).hasPrefix("```") {
+                isInCodeFence.toggle()
+            }
+            guard !isInCodeFence, line.contains("![") else {
+                textLines.append(line)
+                continue
+            }
+
+            let markdown = InlineMarkdown.parse(line)
+            let images: [Row] = markdown.runs[\.imageURL].compactMap { source, range in
+                guard let source, source.scheme == nil, source.host == nil,
+                      source.path == source.lastPathComponent else { return nil }
+                let filename = source.lastPathComponent
+                guard !filename.isEmpty, filename != ".", filename != ".." else { return nil }
+                let image: UIImage?
+                if filename == "preview.png", let previewImage {
+                    image = previewImage
+                } else if let mediaDirectory,
+                          let data = try? Data(contentsOf: mediaDirectory.appending(component: filename)) {
+                    image = UIImage(data: data, scale: 3)
+                } else {
+                    image = nil
+                }
+                guard let image else { return nil }
+                let alt = String(markdown[range].characters).replacingOccurrences(of: "\u{FFFC}", with: "")
+                return .image(image, alt.isEmpty ? "Anki image" : alt)
+            }
+            guard !images.isEmpty else {
+                textLines.append(line)
+                continue
+            }
+            if !textLines.isEmpty {
+                rows.append(.text(textLines))
+                textLines.removeAll(keepingCapacity: true)
+            }
+            if firstImage == nil { firstImage = images.first }
+            rows.append(contentsOf: images)
+        }
+        if !textLines.isEmpty { rows.append(.text(textLines)) }
+        guard let firstImage else { return nil }
+        self.rows = rows
+        self.firstImage = firstImage
+        self.showsFencedCode = showsFencedCode
+        self.maxHeight = maxHeight
+        self.imageHeight = imageHeight
+    }
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(rows.indices, id: \.self) { index in
+                    rowView(rows[index])
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+
+            rowView(firstImage)
+        }
+        .frame(maxWidth: .infinity, maxHeight: maxHeight, alignment: .topLeading)
+    }
+
+    @ViewBuilder
+    private func rowView(_ row: Row) -> some View {
+        switch row {
+        case .text(let lines):
+            if showsFencedCode, let code = RichCodeMarkdownView(lockScreenLines: lines) {
+                code
+            } else {
+                noteText(lines)
+            }
+        case .image(let image, let alt):
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFit()
+                .frame(maxHeight: imageHeight)
+                .clipShape(.rect(cornerRadius: 6))
+                .padding(.top, 6)
+                .accessibilityLabel(Text(alt))
+        }
+    }
+}
+
 struct ExpandedIslandNoteView: View {
     let lines: [String]
     let rendersMarkdown: Bool
+    var pageID: String? = nil
+    var previewImage: UIImage? = nil
     
     var body: some View {
+        if rendersMarkdown, let imageNote = LiveActivityImageNoteView(
+            lines: lines, pageID: pageID, previewImage: previewImage, maxHeight: 72, imageHeight: 56
+        ) {
+            imageNote.foregroundStyle(.white)
+        } else {
+            textContent
+        }
+    }
+
+    private var textContent: some View {
         let rows = rendersMarkdown ? markdownRows(lines) : [lines.joined(separator: "\n")]
         let paragraphs = rows.filter { !rendersMarkdown || !isMarkdownDivider($0) }
         let firstParagraph = paragraphs.first ?? ""
         let preview = paragraphs.count > 1 ? firstParagraph + " …" : firstParagraph
         
-        ViewThatFits(in: .vertical) {
+        return ViewThatFits(in: .vertical) {
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(paragraphs.indices, id: \.self) { index in
                     noteParagraph(paragraphs[index])
@@ -402,11 +519,18 @@ struct ExpandedIslandNoteView: View {
     }
 }
 
-func card(title: String, settingsURL: URL?, lines: [String], compact: Bool, showsFencedCode: Bool = false) -> some View {
+let lockScreenCardMaxHeight: CGFloat = 160
+
+func card(title: String, settingsURL: URL?, lines: [String], compact: Bool, showsFencedCode: Bool = false,
+          pageID: String? = nil, previewImage: UIImage? = nil) -> some View {
     let headerTopInset: CGFloat = 16
+    let headerBottomInset: CGFloat = compact ? 6 : 4
+    let headerButtonHeight: CGFloat = 35
+    let spacing: CGFloat = compact ? 2 : 4
     let bodyBottomInset: CGFloat = compact ? 10 : 18
+    let bodyMaxHeight = lockScreenCardMaxHeight - headerTopInset - headerButtonHeight - headerBottomInset - spacing - bodyBottomInset
     
-    return VStack(alignment: .leading, spacing: compact ? 2 : 4) {
+    return VStack(alignment: .leading, spacing: spacing) {
         HStack {
             Text(title)
                 .font(.system(size: rendersMarkdown ? 12 : 14, design: .rounded))
@@ -422,7 +546,7 @@ func card(title: String, settingsURL: URL?, lines: [String], compact: Bool, show
                 Link(destination: settingsURL) {
                     Image(systemName: "clock.arrow.trianglehead.2.counterclockwise.rotate.90")
                         .foregroundStyle(Color.mmBackground)
-                        .frame(width: 52, height: 35)
+                        .frame(width: 52, height: headerButtonHeight)
                         .background(Color.kimchilabs.opacity(0.8), in: Capsule())
                         .contentShape(Capsule())
                         .scaleEffect(compact ? 0.8 : 1)
@@ -432,15 +556,34 @@ func card(title: String, settingsURL: URL?, lines: [String], compact: Bool, show
             }
         }
         .padding(.top, headerTopInset)
-        .padding(.bottom, compact ? 6 : 4)
+        .padding(.bottom, headerBottomInset)
         .padding(.horizontal, compact ? 6 : 4)
+        .fixedSize(horizontal: false, vertical: true)
+        .layoutPriority(1)
         .zIndex(1)
         
         Group {
-            if showsFencedCode, let richNote = RichCodeMarkdownView(lockScreenLines: lines) {
+            if let imageNote = LiveActivityImageNoteView(lines: lines, pageID: pageID, previewImage: previewImage,
+                                                         showsFencedCode: showsFencedCode, maxHeight: bodyMaxHeight) {
+                imageNote
+            } else if showsFencedCode, let richNote = RichCodeMarkdownView(lockScreenLines: lines) {
                 richNote
             } else {
-                noteText(lines)
+                ViewThatFits(in: .vertical) {
+                    noteText(lines)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    let preview = lines.filter { !rendersMarkdown || !isMarkdownDivider($0) }.joined(separator: "\n")
+                    Group {
+                        if rendersMarkdown {
+                            Text(InlineMarkdown.parse(preview))
+                        } else {
+                            Text(verbatim: preview)
+                        }
+                    }
+                    .font(.system(size: rendersMarkdown ? 12 : 14, design: .rounded))
+                    .lineLimit(5)
+                }
             }
         }
             .font(.system(
@@ -450,8 +593,9 @@ func card(title: String, settingsURL: URL?, lines: [String], compact: Bool, show
             .multilineTextAlignment(.leading)
             .lineSpacing(2)
             .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, maxHeight: bodyMaxHeight, alignment: .topLeading)
+            .clipped()
             .padding(.bottom, bodyBottomInset)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 NoteBodyGradient()
                     .ignoresSafeArea(.container, edges: .bottom)

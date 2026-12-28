@@ -119,5 +119,15 @@ struct PluginStoreTab: View {
 }
 
 #Preview {
+    PluginStoreTab(provider: PluginRegistry.pluginProviders[1])
+}
+
+#Preview {
+    PluginStoreTab(provider: PluginRegistry.pluginProviders[3])
+}
+
+#Preview {
     PluginStoreTab(provider: PluginRegistry.pluginProviders[0])
 }
+
+

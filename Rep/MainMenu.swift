@@ -25,6 +25,7 @@ struct MainMenu: View {
     @Query var repDesktopTranscriptions: [RepDesktopTranscription]
     @Query var repMobileTranscriptions: [RepMobileTranscription]
     @Query var obsidianPages: [ObsidianPageTitle]
+    @Query var ankiPages: [AnkiPageTitle]
     @Query var googlePages: [GooglePageTitle]
     @Query var mcpNotes: [McpNotes]
     
@@ -76,10 +77,12 @@ struct MainMenu: View {
     
     @ObservedObject private var AutoSync = SyncController.shared
     
-    private func delete(pageID: [String]) async throws {
+    private func delete(pageID: [String], mcpPageIDs: [String]) async throws {
 
         let _ = try await supabaseDBClient.from("push_tokens_dev").delete().in("page_id", values: pageID).execute()
-        try await SupabaseClientManager.updateMcpDeliveryStatus(pageID: pageID)
+        if !mcpPageIDs.isEmpty {
+            try await SupabaseClientManager.updateMcpDeliveryStatus(pageID: mcpPageIDs)
+        }
         print("page ids here: \(pageID)")
     }
     
@@ -111,7 +114,7 @@ struct MainMenu: View {
     var mainMenuSources: [CombinedDataSource] {
         pageTitles.map{ .notionContent($0)} + openaiChat.map {.openaiChatContent($0)} +
         repDesktopTranscriptions.map { .repDesktopTranscription($0)} + repMobileTranscriptions.map { .repMobileTranscription($0)} +
-        obsidianPages.map { .obsidianPageTitle($0)} + googlePages.map { .googlePageTitle($0)} + mcpNotes.map { .mcpNotes($0)}
+        obsidianPages.map { .obsidianPageTitle($0)} + ankiPages.map { .ankiPageTitle($0)} + googlePages.map { .googlePageTitle($0)} + mcpNotes.map { .mcpNotes($0)}
     }
     
     private var filteredMainMenuSources: [CombinedDataSource] {
@@ -121,7 +124,7 @@ struct MainMenu: View {
                 return true
             case .pluginProivderNotes:
                 switch source {
-                case .notionContent, .obsidianPageTitle, .googlePageTitle:
+                case .notionContent, .obsidianPageTitle, .ankiPageTitle, .googlePageTitle:
                     return true
                 default:
                     return false
@@ -237,6 +240,7 @@ struct MainMenu: View {
                     Button(role: .destructive) {
                         guard !deleteMultipleTabs.isEmpty else { return }
                         let deleteTabIDs = Set(deleteMultipleTabs)
+                        let mcpPageIDs = mcpNotes.map(\.pageID).filter { deleteTabIDs.contains($0) }
                         
                         do {
                             try context.delete(model: UserPageTitle.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
@@ -246,6 +250,8 @@ struct MainMenu: View {
                             try context.delete(model: RepMobileTranscription.self, where: #Predicate {deleteTabIDs.contains($0.userId)})
                             try context.delete(model: ObsidianPageTitle.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
                             try context.delete(model: ObsidianPageContent.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
+                            try context.delete(model: AnkiPageTitle.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
+                            try context.delete(model: AnkiPageContent.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
                             try context.delete(model: GooglePageTitle.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
                             try context.delete(model: GooglePageContent.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
                             try context.delete(model: McpNotes.self, where: #Predicate {deleteTabIDs.contains($0.pageID)})
@@ -270,8 +276,9 @@ struct MainMenu: View {
                             let ids = Array(deleteMultipleTabs)
                             print("stored ids: \(deleteMultipleTabs)")
                             Task {
+                                await AnkiLiveActivityThumbnailStore.shared.remove(pageIDs: deleteTabIDs)
                                 do {
-                                    try await delete(pageID: ids)
+                                    try await delete(pageID: ids, mcpPageIDs: mcpPageIDs)
                                 } catch is CancellationError {
                                     return
                                 } catch {

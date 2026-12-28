@@ -38,18 +38,33 @@ public struct DynamicRepAttributes: ActivityAttributes {
     }
 
     /// rep_apns-dev emits pageID-cycle-cursor-card, with three numeric suffixes.
-    public var notesSettingsURL: URL? {
+    public var notesPageID: String? {
         let parts = activityID.split(separator: "-", omittingEmptySubsequences: false)
         guard parts.count > 3,
               parts.suffix(3).allSatisfy({ Int($0).map { $0 >= 0 } == true }) else { return nil }
         let pageID = parts.dropLast(3).joined(separator: "-")
-        guard !pageID.isEmpty else { return nil }
+        return pageID.isEmpty ? nil : pageID
+    }
+
+    public var notesSettingsURL: URL? {
+        guard let pageID = notesPageID else { return nil }
         var components = URLComponents()
         components.scheme = "MuscleMemory.KimchiLabs.com"
         components.host = "dynamic-notes"
         components.path = "/settings"
         components.queryItems = [URLQueryItem(name: "pageID", value: pageID)]
         return components.url
+    }
+}
+
+public enum AnkiLiveActivityMedia {
+    public static let thumbnailHeight: CGFloat = 64
+
+    public static func directory(for pageID: String) -> URL? {
+        guard pageID.hasPrefix("anki:"), UUID(uuidString: String(pageID.dropFirst(5))) != nil else { return nil }
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.KimchiContainer")?
+            .appendingPathComponent("AnkiLiveActivityMedia", isDirectory: true)
+            .appendingPathComponent(pageID, isDirectory: true)
     }
 }
 

@@ -20,7 +20,6 @@ public struct AudioBufferData {
 final class AudioTranscriptionHelper {
     private init() {}
 
-    
     nonisolated public static func resampleBuffer(_ inputBuffer: AVAudioPCMBuffer, converter: AVAudioConverter, outputFormat: AVAudioFormat) throws -> AVAudioPCMBuffer {
         let ratio = outputFormat.sampleRate / inputBuffer.format.sampleRate
         let outputFrameCapacity = AVAudioFrameCount(Double(inputBuffer.frameLength) * ratio)
@@ -92,4 +91,52 @@ final class AudioTranscriptionHelper {
         return baseHeight + audioLevel * maxGrowth * multipliers[index]
     }
 }
+
+
+@MainActor
+final class AudioTranscriptionTaskManager {
+    static let shared = AudioTranscriptionTaskManager()
+    
+    actor audioTranscriptionTextBuffer {
+        private var audioText: String = ""
+        
+        func append(_ delta: String) {
+            audioText += delta
+        }
+        
+        func drainAccumelatedText() -> String {
+            let displayedText = audioText
+            audioText.removeAll(keepingCapacity: true)
+            return displayedText
+        }
+    }
+    
+    let textBuffer = audioTranscriptionTextBuffer()
+    private var task: Task<Void, Never>?
+    
+    func drainTask(onText: @escaping @MainActor (String) -> Void) {
+        guard task == nil else { return }
+        
+        task = Task { [textBuffer] in
+            while !Task.isCancelled {
+                let drain = await textBuffer.drainAccumelatedText()
+                
+                if !drain.isEmpty {
+                    onText(drain)
+                }
+                try? await Task.sleep(for: .milliseconds(300))
+            }
+        }
+    }
+    
+    func stopDrainTask() async -> String {
+        task?.cancel()
+        await task?.value
+        task = nil
+        return await textBuffer.drainAccumelatedText()
+    }
+}
+
+
+
 

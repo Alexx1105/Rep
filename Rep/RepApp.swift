@@ -91,10 +91,11 @@ struct RepApp: App {
     @MainActor
     enum AppCentralContainer {
         static let shared: ModelContainer = try! ModelContainer(for: UserEmail.self, UserPageTitle.self, UserPageContent.self,
-                                                                   AuthToken.self, SyncUserContentPage.self, NotionPageMetaData.self,
-                                                                   DeletedPage.self, OpenAIChat.self, OpenAIMeta.self, RepDesktopTranscription.self,
-                                                                   RepMobileTranscription.self, ObsidianPageTitle.self, ObsidianPageContent.self,
-                                                                   GooglePageTitle.self, GooglePageContent.self, McpNotes.self)
+                                                                     AuthToken.self, SyncUserContentPage.self, NotionPageMetaData.self,
+                                                                     DeletedPage.self, OpenAIChat.self, OpenAIMeta.self, RepDesktopTranscription.self,
+                                                                     RepMobileTranscription.self, ObsidianPageTitle.self, ObsidianPageContent.self,
+                                                                     GooglePageTitle.self, GooglePageContent.self, McpNotes.self, AnkiPageTitle.self,
+                                                                     AnkiPageContent.self)
     }
     
     @AppStorage("appearence.toggle") private var toggleEnabled = false
@@ -182,6 +183,14 @@ struct RepApp: App {
                     }
                 }
                 isCheckingSession = false
+            }
+            .task(id: isUserAuthed && !isCheckingSession) {
+                guard isUserAuthed, !isCheckingSession else { return }
+                let descriptor = FetchDescriptor<AnkiPageTitle>()
+                let pageIDs = (try? AppCentralContainer.shared.mainContext.fetch(descriptor))?.map(\.pageID) ?? []
+                for pageID in pageIDs where !Task.isCancelled {
+                    await AnkiLiveActivityThumbnailStore.shared.cache(pageID: pageID)
+                }
             }
             .task(id: isUserAuthed && !isCheckingSession ? notifications.deviceToken : nil) {
                 guard isUserAuthed, !isCheckingSession, let token = notifications.deviceToken else { return }
@@ -318,6 +327,7 @@ private struct NotesSettingsDestination: View {
     @Query private var desktopNotes: [RepDesktopTranscription]
     @Query private var mobileNotes: [RepMobileTranscription]
     @Query private var obisidanPages: [ObsidianPageTitle]
+    @Query private var ankiPages: [AnkiPageTitle]
     @Query private var googlePages: [GooglePageTitle]
     @Query private var mcpNotes: [McpNotes]
     @Environment(\.dismiss) private var dismiss
@@ -328,6 +338,7 @@ private struct NotesSettingsDestination: View {
         + desktopNotes.filter { $0.userId == pageID }.map { .repDesktopTranscription($0) }
         + mobileNotes.filter { $0.userId == pageID }.map { .repMobileTranscription($0) }
         + obisidanPages.filter { $0.pageID == pageID }.map { .obsidianPageTitle($0) }
+        + ankiPages.filter { $0.pageID == pageID }.map { .ankiPageTitle($0) }
         + googlePages.filter { $0.pageID == pageID }.map { .googlePageTitle($0) }
         + mcpNotes.filter { $0.pageID == pageID }.map { .mcpNotes($0) }
     }

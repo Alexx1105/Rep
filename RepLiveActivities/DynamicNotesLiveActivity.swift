@@ -9,6 +9,7 @@ import ActivityKit
 import WidgetKit
 import SwiftUI
 import KimchiKit
+import UIKit
 
 
 struct AppLogo: View {
@@ -23,6 +24,8 @@ struct AppLogo: View {
 
 struct DynamicRepLiveActivity: Widget {
     var rendersMarkdown = true
+    var previewImage: UIImage? = nil
+    private let expandedHeaderInset: CGFloat = 22
     
     enum CodingKeys: String, CodingKey {
         case plainText = "plain_text"
@@ -36,7 +39,8 @@ struct DynamicRepLiveActivity: Widget {
                 
                 if rendersMarkdown {
                     card(title: context.state.plainText, settingsURL: context.attributes.notesSettingsURL,
-                         lines: context.state.userContentPage, compact: true, showsFencedCode: true)
+                         lines: context.state.userContentPage, compact: true, showsFencedCode: true,
+                         pageID: context.attributes.notesPageID, previewImage: previewImage)
                     .fixedSize(horizontal: false, vertical: false)
                     
                 } else {
@@ -45,7 +49,7 @@ struct DynamicRepLiveActivity: Widget {
                     .fixedSize(horizontal: true, vertical: true)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: 160, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: lockScreenCardMaxHeight, alignment: .topLeading)
             .activityBackgroundTint(Color.black)
             .activitySystemActionForegroundColor(Color.black)
             
@@ -64,37 +68,35 @@ struct DynamicRepLiveActivity: Widget {
                             .background(Capsule().foregroundStyle(Color.intervalBlue).opacity(0.2))
                         
                     }.frame(alignment: .leading)
-                        .padding(.leading, 22)
+                        .padding(.leading, expandedHeaderInset)
                 }
                 
                 DynamicIslandExpandedRegion(.center) {}    ///Empty for now
                 
                 DynamicIslandExpandedRegion(.trailing) {
-                    HStack(alignment: .center) {
-                        Spacer(minLength: 80)
-                        if let url = context.attributes.notesSettingsURL {
-                            Link(destination: url) {
-                                Image(systemName: "clock.arrow.trianglehead.2.counterclockwise.rotate.90")
-                                    .foregroundStyle(Color.mmBackground)
-                                    .frame(width: 52, height: 30)
-                                    .background {
-                                        Capsule().foregroundStyle(Color.kimchilabs.opacity(0.8))
-                                    }
-                                    .contentShape(Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Open this page’s note settings")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, 2)
-                      
+                    if let url = context.attributes.notesSettingsURL {
+                        Link(destination: url) {
+                            Image(systemName: "clock.arrow.trianglehead.2.counterclockwise.rotate.90")
+                                .foregroundStyle(Color.mmBackground)
+                                .frame(width: 52, height: 30)
+                                .background {
+                                    Capsule().foregroundStyle(Color.kimchilabs.opacity(0.8))
+                                }
+                                .contentShape(Capsule())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Open this page’s note settings")
+                        .padding(.top, 2)
+                        .padding(.trailing, expandedHeaderInset)
                     }
                 }
                 
                 DynamicIslandExpandedRegion(.bottom) {
                     ExpandedIslandNoteView(
                         lines: context.state.userContentPage,
-                        rendersMarkdown: rendersMarkdown
+                        rendersMarkdown: rendersMarkdown,
+                        pageID: context.attributes.notesPageID,
+                        previewImage: previewImage
                     )
                     .padding(.horizontal, 20)
                     .padding(.bottom, 8)
@@ -267,4 +269,34 @@ extension DynamicRepAttributes.ContentState {
     DynamicRepAttributes.ContentState.markdownExample
     DynamicRepAttributes.ContentState.markdownDividerExample
     DynamicRepAttributes.ContentState.denseMarkdownExample
+}
+
+extension DynamicRepAttributes.ContentState {
+    fileprivate static var imageExample: Self {
+        Self(plainText: "Anki image review", userContentPage: [
+            "**Identify this logo.**",
+            "![Rep logo](preview.png)",
+            "**Answer:** Rep."
+        ])
+    }
+}
+
+private func ankiPreviewImage() -> UIImage? {
+    guard let logo = UIImage(named: "repMini") else { return nil }
+    let size = CGSize(width: AnkiLiveActivityMedia.thumbnailHeight, height: AnkiLiveActivityMedia.thumbnailHeight)
+    return UIGraphicsImageRenderer(size: size).image { _ in
+        logo.draw(in: CGRect(origin: .zero, size: size))
+    }
+}
+
+#Preview("Anki Image · Lock Screen", as: .content, using: DynamicRepAttributes.preview) {
+    DynamicRepLiveActivity(previewImage: ankiPreviewImage())
+} contentStates: {
+    DynamicRepAttributes.ContentState.imageExample
+}
+
+#Preview("Anki Image · Dynamic Island", as: .dynamicIsland(.expanded), using: DynamicRepAttributes.preview) {
+    DynamicRepLiveActivity(previewImage: ankiPreviewImage())
+} contentStates: {
+    DynamicRepAttributes.ContentState.imageExample
 }

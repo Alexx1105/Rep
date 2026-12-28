@@ -68,6 +68,32 @@ struct MainMenuDataSourceList: View {         ///conditionally renders the list 
                 .allowsHitTesting(!tabSlideOver)
             }
             
+        case .ankiPageTitle(let pageTitle):
+            if tabSlideOver {
+                Button {
+                    print("ALL PAGE IDs: \(deleteMultipleTabs)")
+                    if deleteMultipleTabs.contains(pageTitle.pageID) {
+                        deleteMultipleTabs.remove(pageTitle.pageID)
+                    } else {
+                        deleteMultipleTabs.insert(pageTitle.pageID)
+                    }
+                    
+                } label: {
+                    TabSelectionCircle(selectedTab: deleteMultipleTabs.contains(pageTitle.pageID))
+                }
+            }
+            
+            if !pageTitle.text.isEmpty {
+                NavigationLink {
+                    ImportedNotes(pageID: pageTitle.pageID, titleSource: title)
+                        .navigationBarBackButtonHidden(true)
+                    
+                } label: {
+                    MainMenuTab(userPageTitle: nil, openaiChatTitle: nil, repDesktopAudioTitle: nil, repMobileAudioTitle: nil, ankiPageTitle: pageTitle, dataSource: title)
+                }
+                .allowsHitTesting(!tabSlideOver)
+            }
+            
         case .googlePageTitle(let pageTitle):
             if tabSlideOver {
                 Button {

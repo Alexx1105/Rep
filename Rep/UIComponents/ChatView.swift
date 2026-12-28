@@ -399,26 +399,24 @@ struct ChatView: View {
         .overlay(alignment: .top) {
             chatToolbar
         }
-        .overlay(alignment: .leading) {
-            if showChatHistory {
-                ChatHistoryDrawer(onClose: {
-                    withAnimation(.snappy(duration: 0.3)) {
-                        showChatHistory = false
-                    }
-                }, onSelect: { pageID in
-                    withAnimation(.snappy(duration: 0.3)) {
-                        loadChat(pageID: pageID)
-                        showChatHistory = false
-                    }
-                }, onNewChat: {
-                    withAnimation(.snappy(duration: 0.3)) {
-                        startNewChat()
-                        showChatHistory = false
-                    }
-                })
-                .transition(.move(edge: .leading))
-                .zIndex(1)
-            }
+        .allowsHitTesting(!showChatHistory)
+        .accessibilityHidden(showChatHistory)
+        .overlay {
+            ChatHistoryDrawer(isPresented: showChatHistory, onClose: {
+                withAnimation(.snappy(duration: 0.3)) {
+                    showChatHistory = false
+                }
+            }, onSelect: { pageID in
+                withAnimation(.snappy(duration: 0.3)) {
+                    loadChat(pageID: pageID)
+                    showChatHistory = false
+                }
+            }, onNewChat: {
+                withAnimation(.snappy(duration: 0.3)) {
+                    startNewChat()
+                    showChatHistory = false
+                }
+            })
         }
         .fullScreenCover(isPresented: $showCameraPicker) {
             CameraPicker(onImagePicked: { image in
@@ -476,6 +474,7 @@ struct ChatView: View {
     private var chatToolbar: some View {
         HStack(alignment: .top) {
             Button {
+                isChatFocused = false
                 withAnimation(.snappy(duration: 0.3)) {
                     showChatHistory = true
                 }
@@ -489,6 +488,7 @@ struct ChatView: View {
                         .font(.system(size: 20))
                 }
             }
+            .accessibilityLabel("Chat history")
 
             Spacer()
 

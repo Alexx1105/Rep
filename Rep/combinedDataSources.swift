@@ -15,6 +15,7 @@ enum CombinedDataSource: Identifiable {
     case repDesktopTranscription(RepDesktopTranscription)
     case repMobileTranscription(RepMobileTranscription)
     case obsidianPageTitle(ObsidianPageTitle)
+    case ankiPageTitle(AnkiPageTitle)
     case googlePageTitle(GooglePageTitle)
     case mcpNotes(McpNotes)
 
@@ -31,6 +32,8 @@ enum CombinedDataSource: Identifiable {
             return "mobileNotes-\(mobileNotes.userId)"
         case .obsidianPageTitle(let page):
             return "obsidianPageTitle-\(page.pageID)"
+        case .ankiPageTitle(let page):
+            return "ankiPageTitle-\(page.pageID)"
         case .googlePageTitle(let page):
             return "googlePageTitle-\(page.pageID)"
         case .mcpNotes(let notes):

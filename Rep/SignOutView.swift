@@ -38,7 +38,7 @@ struct SignOutView: View {
                 .padding(.trailing, 155)
                 .padding(.bottom, 1)
          
-            Text("Powered by Kimchi Labs  ")
+            Text("Powered by Rep Labs  ")
                 .fontWeight(.medium)
                 .foregroundStyle(Color.gray)
                 .font(.system(size: 14))
