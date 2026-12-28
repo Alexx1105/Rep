@@ -11,18 +11,29 @@ import UIKit
 
 
 struct newFeatureSheet: View  {
-    @State private var isPresented = false
+    @State private var presentedDemo: FeatureDemo?
     @AppStorage("hasSeenWhatsNewMCP") private var hasSeenWhatsNew = false
+    @AppStorage("hasSeenWhatsNewAnki") private var hasSeenWhatsNewAnki = false
+
+    private enum FeatureDemo: String, Identifiable {
+        case anki = "Rep-Anki-Plugin-Demo-4K"
+        case mcp = "Rep-MCP-Demo-4K-Upscaled"
+
+        var id: String { rawValue }
+        var accessibilityLabel: String { self == .anki ? "Rep Anki demo" : "Rep MCP demo" }
+    }
     
     var body: some View {
         Color.clear
             .frame(width: 0, height: 0)
             .task {
-                if !hasSeenWhatsNew {
-                    isPresented = true
+                if !hasSeenWhatsNewAnki {
+                    presentedDemo = .anki
+                } else if !hasSeenWhatsNew {
+                    presentedDemo = .mcp
                 }
             }
-            .sheet(isPresented: $isPresented) {
+            .sheet(item: $presentedDemo) { demo in
                 VStack {
                     HStack {
                         Text("Whats new in Rep  🎉")
@@ -33,7 +44,7 @@ struct newFeatureSheet: View  {
                         Spacer()
                         
                         Button {
-                            isPresented = false
+                            presentedDemo = nil
                         } label: {
                             ZStack {
                                 Circle().fill(Color.clear).glassEffect(.regular)
@@ -49,11 +60,17 @@ struct newFeatureSheet: View  {
                         .padding(.vertical, 2)
                     
                     Group {
-                        if let url = Bundle.main.url(forResource: "Rep-MCP-Demo-4K-Upscaled", withExtension: "mp4") {
+                        if let url = Bundle.main.url(forResource: demo.rawValue, withExtension: "mp4") {
                             LoopingDemoVideo(url: url)
                                 .clipShape(RoundedRectangle(cornerRadius: 50, style: .continuous))
                                 .ignoresSafeArea()
-                                .accessibilityLabel("Rep MCP demo")
+                                .accessibilityLabel(demo.accessibilityLabel)
+                                .onAppear {
+                                    switch demo {
+                                    case .anki: hasSeenWhatsNewAnki = true
+                                    case .mcp: hasSeenWhatsNew = true
+                                    }
+                                }
                         } else {
                             ContentUnavailableView("Demo video unavailable", systemImage: "video.slash")
                         }
@@ -61,9 +78,6 @@ struct newFeatureSheet: View  {
                     .presentationDetents([.fraction(0.7)])
                     .presentationCornerRadius(28)
                     .presentationDragIndicator(.hidden)
-                }
-                .onAppear {
-                    hasSeenWhatsNew = true
                 }
             }
     }
