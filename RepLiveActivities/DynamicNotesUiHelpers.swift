@@ -519,12 +519,18 @@ struct ExpandedIslandNoteView: View {
     }
 }
 
+let lockScreenCardMaxHeight: CGFloat = 160
+
 func card(title: String, settingsURL: URL?, lines: [String], compact: Bool, showsFencedCode: Bool = false,
           pageID: String? = nil, previewImage: UIImage? = nil) -> some View {
     let headerTopInset: CGFloat = 16
+    let headerBottomInset: CGFloat = compact ? 6 : 4
+    let headerButtonHeight: CGFloat = 35
+    let spacing: CGFloat = compact ? 2 : 4
     let bodyBottomInset: CGFloat = compact ? 10 : 18
+    let bodyMaxHeight = lockScreenCardMaxHeight - headerTopInset - headerButtonHeight - headerBottomInset - spacing - bodyBottomInset
     
-    return VStack(alignment: .leading, spacing: compact ? 2 : 4) {
+    return VStack(alignment: .leading, spacing: spacing) {
         HStack {
             Text(title)
                 .font(.system(size: rendersMarkdown ? 12 : 14, design: .rounded))
@@ -540,7 +546,7 @@ func card(title: String, settingsURL: URL?, lines: [String], compact: Bool, show
                 Link(destination: settingsURL) {
                     Image(systemName: "clock.arrow.trianglehead.2.counterclockwise.rotate.90")
                         .foregroundStyle(Color.mmBackground)
-                        .frame(width: 52, height: 35)
+                        .frame(width: 52, height: headerButtonHeight)
                         .background(Color.kimchilabs.opacity(0.8), in: Capsule())
                         .contentShape(Capsule())
                         .scaleEffect(compact ? 0.8 : 1)
@@ -550,18 +556,34 @@ func card(title: String, settingsURL: URL?, lines: [String], compact: Bool, show
             }
         }
         .padding(.top, headerTopInset)
-        .padding(.bottom, compact ? 6 : 4)
+        .padding(.bottom, headerBottomInset)
         .padding(.horizontal, compact ? 6 : 4)
+        .fixedSize(horizontal: false, vertical: true)
+        .layoutPriority(1)
         .zIndex(1)
         
         Group {
             if let imageNote = LiveActivityImageNoteView(lines: lines, pageID: pageID, previewImage: previewImage,
-                                                         showsFencedCode: showsFencedCode, maxHeight: 96) {
+                                                         showsFencedCode: showsFencedCode, maxHeight: bodyMaxHeight) {
                 imageNote
             } else if showsFencedCode, let richNote = RichCodeMarkdownView(lockScreenLines: lines) {
                 richNote
             } else {
-                noteText(lines)
+                ViewThatFits(in: .vertical) {
+                    noteText(lines)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    let preview = lines.filter { !rendersMarkdown || !isMarkdownDivider($0) }.joined(separator: "\n")
+                    Group {
+                        if rendersMarkdown {
+                            Text(InlineMarkdown.parse(preview))
+                        } else {
+                            Text(verbatim: preview)
+                        }
+                    }
+                    .font(.system(size: rendersMarkdown ? 12 : 14, design: .rounded))
+                    .lineLimit(5)
+                }
             }
         }
             .font(.system(
@@ -571,8 +593,9 @@ func card(title: String, settingsURL: URL?, lines: [String], compact: Bool, show
             .multilineTextAlignment(.leading)
             .lineSpacing(2)
             .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, maxHeight: bodyMaxHeight, alignment: .topLeading)
+            .clipped()
             .padding(.bottom, bodyBottomInset)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 NoteBodyGradient()
                     .ignoresSafeArea(.container, edges: .bottom)

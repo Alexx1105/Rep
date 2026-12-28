@@ -49,7 +49,7 @@ struct DynamicRepLiveActivity: Widget {
                     .fixedSize(horizontal: true, vertical: true)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: 160, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: lockScreenCardMaxHeight, alignment: .topLeading)
             .activityBackgroundTint(Color.black)
             .activitySystemActionForegroundColor(Color.black)
             
