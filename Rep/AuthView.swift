@@ -10,6 +10,7 @@ import AuthenticationServices
 import Foundation
 
 struct AuthView: View {
+    var signInMessage: String? = nil
     
     @ObservedObject var auth = authBackend()
     @Environment(\.colorScheme) var colorScheme
@@ -54,6 +55,13 @@ struct AuthView: View {
             Divider()
                 .frame(maxWidth: .infinity, maxHeight: 1)
                 .padding(.horizontal)
+
+            if let signInMessage {
+                Text(signInMessage)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
+            }
              
             
             Group {

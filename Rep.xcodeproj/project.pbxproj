@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		79613BA0B83A433690D5EBCE /* PushTokenManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE7454E186714FF59D350185 /* PushTokenManager.swift */; };
 		7B3A4C58ADFA4E3C94390E15 /* AINotesCustomRenderings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 632478E9ECF74F959A7FD001 /* AINotesCustomRenderings.swift */; };
+		883F342EC0CA4A0D9FE42C10 /* Rep-Anki-Plugin-Demo-4K.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = D54F79C22416423DAB9C1E52 /* Rep-Anki-Plugin-Demo-4K.mp4 */; };
+		95E913140AA348799DCF61B6 /* ChatGPTAccountConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E913130AA348799DCF61B6 /* ChatGPTAccountConfirmation.swift */; };
 		A61D2B4C3100000000000001 /* CZstd in Frameworks */ = {isa = PBXBuildFile; productRef = A61D2B4C3100000000000002 /* CZstd */; };
 		B20148DA309816A200B4B2BA /* CategoryTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20148D93098168100B4B2BA /* CategoryTabs.swift */; };
 		B20506502D98A3E50082FEA2 /* LocalCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B205064F2D98A3CC0082FEA2 /* LocalCache.swift */; };
@@ -20,7 +22,6 @@
 		B20F3AEE30C5F16E00BAA29D /* WalkthroughCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3AED30C5F14D00BAA29D /* WalkthroughCards.swift */; };
 		B20F3AF030C79ED900BAA29D /*  NewFeaturesPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3AEF30C79ED000BAA29D /*  NewFeaturesPopover.swift */; };
 		B20F3AF230C79ED900BAA29D /* Rep-MCP-Demo-4K-Upscaled.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = B20F3AF130C79ED900BAA29D /* Rep-MCP-Demo-4K-Upscaled.mp4 */; };
-		883F342EC0CA4A0D9FE42C10 /* Rep-Anki-Plugin-Demo-4K.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = D54F79C22416423DAB9C1E52 /* Rep-Anki-Plugin-Demo-4K.mp4 */; };
 		B20F3B1B30CDC89D00BAA29D /* PaymentStoreMcpAccessManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20F3B1A30CDC88C00BAA29D /* PaymentStoreMcpAccessManager.swift */; };
 		B212332B2F96AAF2001F39D1 /* ChatHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = B212332A2F96AAD0001F39D1 /* ChatHelpers.swift */; };
 		B21427D92F38FB9200D86624 /* SyncController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B21427D82F38FB9200D86624 /* SyncController.swift */; };
@@ -150,6 +151,7 @@
 
 /* Begin PBXFileReference section */
 		632478E9ECF74F959A7FD001 /* AINotesCustomRenderings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AINotesCustomRenderings.swift; sourceTree = "<group>"; };
+		95E913130AA348799DCF61B6 /* ChatGPTAccountConfirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatGPTAccountConfirmation.swift; sourceTree = "<group>"; };
 		B20148D93098168100B4B2BA /* CategoryTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryTabs.swift; sourceTree = "<group>"; };
 		B205064F2D98A3CC0082FEA2 /* LocalCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalCache.swift; sourceTree = "<group>"; };
 		B205A9582D73B62D00FFF047 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
@@ -161,7 +163,6 @@
 		B20F3AED30C5F14D00BAA29D /* WalkthroughCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkthroughCards.swift; sourceTree = "<group>"; };
 		B20F3AEF30C79ED000BAA29D /*  NewFeaturesPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = " NewFeaturesPopover.swift"; sourceTree = "<group>"; };
 		B20F3AF130C79ED900BAA29D /* Rep-MCP-Demo-4K-Upscaled.mp4 */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Rep-MCP-Demo-4K-Upscaled.mp4"; path = "Resources/Rep-MCP-Demo-4K-Upscaled.mp4"; sourceTree = "<group>"; };
-		D54F79C22416423DAB9C1E52 /* Rep-Anki-Plugin-Demo-4K.mp4 */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Rep-Anki-Plugin-Demo-4K.mp4"; path = "Resources/Rep-Anki-Plugin-Demo-4K.mp4"; sourceTree = "<group>"; };
 		B20F3B1A30CDC88C00BAA29D /* PaymentStoreMcpAccessManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentStoreMcpAccessManager.swift; sourceTree = "<group>"; };
 		B212332A2F96AAD0001F39D1 /* ChatHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatHelpers.swift; sourceTree = "<group>"; };
 		B21427D82F38FB9200D86624 /* SyncController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncController.swift; sourceTree = "<group>"; };
@@ -236,6 +237,7 @@
 		B3E999FD14714C367329CFC4 /* TabSelectionCircle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabSelectionCircle.swift; sourceTree = "<group>"; };
 		B3EBC20D9D8FDFAB7E4766BD /* MainMenuDataSourceList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMenuDataSourceList.swift; sourceTree = "<group>"; };
 		B3F1EDD368A8DD2B583E6420 /* ToastNotification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastNotification.swift; sourceTree = "<group>"; };
+		D54F79C22416423DAB9C1E52 /* Rep-Anki-Plugin-Demo-4K.mp4 */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Rep-Anki-Plugin-Demo-4K.mp4"; path = "Resources/Rep-Anki-Plugin-Demo-4K.mp4"; sourceTree = "<group>"; };
 		DE7454E186714FF59D350185 /* PushTokenManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushTokenManager.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -364,6 +366,7 @@
 				B20F3ABF30B89B5800BAA29D /* McpClientStructs.swift */,
 				B20F3AC430BC9A7700BAA29D /* McpInboxPoller.swift */,
 				B2B837C62BCB102F00BBC748 /* RepApp.swift */,
+				95E913130AA348799DCF61B6 /* ChatGPTAccountConfirmation.swift */,
 				B2FF4B952CCD5C3A00A26EC7 /* ImportPageView.swift */,
 				B2AEBC403073087F0067549B /* PluginStoreView.swift */,
 				B2AEBC46307A8E8E0067549B /* PluginRegistry.swift */,
@@ -660,6 +663,7 @@
 				B254B0FF2D6A1FE100A0541F /* UserPermissions.swift in Sources */,
 				B2B837C92BCB102F00BBC748 /* ImportedNotes.swift in Sources */,
 				B2B837C72BCB102F00BBC748 /* RepApp.swift in Sources */,
+				95E913140AA348799DCF61B6 /* ChatGPTAccountConfirmation.swift in Sources */,
 				B2AEBC3D3072AA340067549B /* ImportProviderPluginList.swift in Sources */,
 				B2E40A942F7E130100D32ECE /* ErrorDesc.swift in Sources */,
 				B20F3AEE30C5F16E00BAA29D /* WalkthroughCards.swift in Sources */,
@@ -861,7 +865,7 @@
 				CODE_SIGN_ENTITLEMENTS = Rep/Rep.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = L96XRPBK46;
 				ENABLE_PREVIEWS = YES;
@@ -885,7 +889,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.3.7;
+				MARKETING_VERSION = 2.3.8;
 				PRODUCT_BUNDLE_IDENTIFIER = MuscleMemory.KimchiLabs.com.beta;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1095,7 +1099,7 @@
 				CODE_SIGN_ENTITLEMENTS = Rep/Rep.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = L96XRPBK46;
 				ENABLE_PREVIEWS = YES;
@@ -1119,7 +1123,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.3.7;
+				MARKETING_VERSION = 2.3.8;
 				PRODUCT_BUNDLE_IDENTIFIER = MuscleMemory.KimchiLabs.com;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1137,7 +1141,7 @@
 				CODE_SIGN_ENTITLEMENTS = Rep/Rep.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = L96XRPBK46;
 				ENABLE_PREVIEWS = YES;
@@ -1161,7 +1165,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.3.7;
+				MARKETING_VERSION = 2.3.8;
 				PRODUCT_BUNDLE_IDENTIFIER = MuscleMemory.KimchiLabs.com;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

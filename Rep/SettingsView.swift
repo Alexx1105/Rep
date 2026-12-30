@@ -188,13 +188,6 @@ struct SettingsView: View {
                                             .fontWeight(.semibold)
                                             .opacity(textOpacity)
                                             .tint(.blue)
-                                            .onChange(of: isMcpPollingEnabled) { _, enabled in
-                                                if enabled {
-                                                    McpInboxPoller.shared.startPollingInbox(context: context)
-                                                } else {
-                                                    McpInboxPoller.shared.stopPollingNotes()
-                                                }
-                                            }
                                         
                                     }.frame(alignment: .leading)
                                     

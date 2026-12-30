@@ -100,6 +100,7 @@ struct RepApp: App {
     
     @AppStorage("appearence.toggle") private var toggleEnabled = false
     @AppStorage("user.signedIn") private var isUserAuthed: Bool = false
+    @AppStorage("mcp.pollingEnabled") private var isMcpPollingEnabled = true
     
     @StateObject private var paymentStore = PaymentStore.shared
     @StateObject var desktopNotesPoller = RepDesktopPoller.shared
@@ -107,8 +108,14 @@ struct RepApp: App {
     @State private var isPresented: Bool = false
     @State private var isCheckingSession = true
     @State private var isMcpPaymentRequired = false
+    @State private var chatGPTConnection: ChatGPTConnectionRoute?
+    @State private var chatGPTConnectionAwaitingSignIn: ChatGPTConnectionRoute?
     @State private var notesSettingsRoute: NotesSettingsRoute?
     @State private var pushTokenManager = PushTokenManager()
+
+    private var shouldPollMcpInbox: Bool {
+        isUserAuthed && !isCheckingSession && isMcpPollingEnabled
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -119,7 +126,7 @@ struct RepApp: App {
                     RootTabs(isUserAuthed: $isUserAuthed)
                         .disabled(!isUserAuthed)
                     if !isUserAuthed {
-                        AuthView()
+                        AuthView(signInMessage: chatGPTConnectionAwaitingSignIn == nil ? nil : "Sign in with Apple to continue connecting ChatGPT.")
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background(Color(.systemBackground).ignoresSafeArea())
                             .transition(.opacity)
@@ -184,6 +191,10 @@ struct RepApp: App {
                 }
                 isCheckingSession = false
             }
+            .task(id: shouldPollMcpInbox) {
+                guard shouldPollMcpInbox else { return }
+                await McpInboxPoller.shared.pollInbox(context: AppCentralContainer.shared.mainContext)
+            }
             .task(id: isUserAuthed && !isCheckingSession) {
                 guard isUserAuthed, !isCheckingSession else { return }
                 let descriptor = FetchDescriptor<AnkiPageTitle>()
@@ -221,13 +232,22 @@ struct RepApp: App {
                 }
             }
             .onChange(of: isUserAuthed) { _, signedIn in
-                if !signedIn {
+                if signedIn, let pendingConnection = chatGPTConnectionAwaitingSignIn {
+                    chatGPTConnectionAwaitingSignIn = nil
+                    chatGPTConnection = pendingConnection
+                } else if !signedIn {
                     isMcpPaymentRequired = false
                     notesSettingsRoute = nil
                     notifications.pendingMcpNoteID = nil
                 }
             }
             .onOpenURL { url in
+                print("Opened URL \(url.scheme ?? "")://\(url.host ?? "")\(url.path)")
+                if let route = ChatGPTConnectionRoute(url: url) {
+                    chatGPTConnectionAwaitingSignIn = nil
+                    chatGPTConnection = route
+                    return
+                }
                 if let route = NotesSettingsRoute(url: url) {
                     notesSettingsRoute = route
                     return
@@ -262,6 +282,17 @@ struct RepApp: App {
                     print("invalid Google callback:", ErrorDesc.oauthError)
                     return
                 }
+            }
+            .sheet(item: Binding(
+                get: { isUserAuthed && !isCheckingSession ? chatGPTConnection : nil },
+                set: { chatGPTConnection = $0 }
+            )) { route in
+                ChatGPTAccountConfirmation(route: route) {
+                    chatGPTConnectionAwaitingSignIn = route
+                    chatGPTConnection = nil
+                    isUserAuthed = false
+                }
+                .id(route.id)
             }
             .sheet(item: Binding(
                 get: { isUserAuthed && !isCheckingSession ? notesSettingsRoute : nil },

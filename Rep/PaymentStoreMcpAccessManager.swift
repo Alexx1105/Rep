@@ -4,7 +4,7 @@
 //
 //  Created by alex haidar on 12/12/26.
 /* Central manager for the user's current mcp feature access status.
-   Supabase remains authoritative for reserving and consuming credits. */
+ Supabase remains authoritative for reserving and consuming credits. */
 import Foundation
 
 
@@ -21,10 +21,14 @@ final class McpAccessManager {
     }
     
     public let loadAccessStatus: (String) async throws -> McpImportAccessState
-    static let shared = McpAccessManager { pageID in
+    static let shared = McpAccessManager { _ in
         let paymentStore = PaymentStore.shared
         try await paymentStore.refreshResolvedEntitlement()
-        
+
+        if paymentStore.hasPaidAccess {
+            return McpImportAccessState(hasPaidAccess: paymentStore.hasPaidAccess, lifetimeImportCount: 0)
+        }
+
         guard let consumed = paymentStore.usage?.consumed else { throw CreditBucketError.noCurrentBucket }
         let importCount: Int = NSDecimalNumber(decimal: consumed).intValue
         return McpImportAccessState(hasPaidAccess: paymentStore.hasPaidAccess, lifetimeImportCount: importCount)

@@ -403,14 +403,6 @@ struct MainMenu: View {
                 RepDesktopPoller.shared.startPollingNotes(context: context)
             }
         }
-        .task(id: isUserAuthed) {
-            guard isUserAuthed else { return }
-            do {
-                try await McpInboxPoller.shared.getQueuedMcpNotes(context: context)
-            } catch {
-                print("failed to run mcp polling:", ErrorDesc.taskError, error)
-            }
-        }
     }
 }
 

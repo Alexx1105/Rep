@@ -3,8 +3,7 @@
 //  Rep
 //
 //  Created by alex haidar on 11/29/26.
-/* Polling function to fetch durable
- stored notes send from mcp on appear */
+/* Polls the durable inbox for notes sent by MCP. */
 import Supabase
 import SwiftData
 import Foundation
@@ -17,27 +16,19 @@ final class McpInboxPoller: ObservableObject {
     static let shared = McpInboxPoller()
     @Published var didPollerReturnMcpNotes: Bool = false
     var onPaymentRequired: (() -> Void)?
-    private var task: Task<Void, Never>?
     
-    func startPollingInbox(context: ModelContext) {
-        task?.cancel()
-        
-        task = Task {
-            while !Task.isCancelled {
-                do {
-                    try await getQueuedMcpNotes(context: context)
-                    try? await Task.sleep(for: .seconds(10))
-                } catch {
-                    print("failed to start polling", ErrorDesc.taskError, error)
-                    try? await Task.sleep(for: .seconds(10))
-                }
+    func pollInbox(context: ModelContext) async {
+        while !Task.isCancelled {
+            do {
+                try await getQueuedMcpNotes(context: context)
+            } catch is CancellationError {
+                return
+            } catch {
+                print("failed to poll MCP inbox", ErrorDesc.taskError, error)
             }
+
+            try? await Task.sleep(for: .seconds(3))
         }
-    }
-    
-    func stopPollingNotes() { 
-        task?.cancel()
-        task = nil
     }
     
     
@@ -69,11 +60,11 @@ final class McpInboxPoller: ObservableObject {
             let settings = RepGptNotesSettings(schedule: mcpSchedule, batchSize: mcpBatchSize, orderingMode: mcpOrderingMode)
             
             do {
-                guard try await McpAccessManager.shared.userCanImport(
+                let canImport = try await McpAccessManager.shared.userCanImport(
                     pageID: pageID, onPaymentRequired: onPaymentRequired
-                ) else {
-                    continue
-                }
+                )
+                try Task.checkCancellation()
+                guard canImport else { continue }
 
                 let existingNote = FetchDescriptor<McpNotes>(predicate: #Predicate { $0.pageID == pageID })
                 let mcpContent: McpNotes
@@ -101,6 +92,8 @@ final class McpInboxPoller: ObservableObject {
                         settings: settings, inboxID: notes.id.uuidString.lowercased(), sentAt: notes.sent_at
                     )
                 }
+            } catch is CancellationError {
+                throw CancellationError()
             } catch {
                 print("failed to cache MCP inbox content locally", ErrorDesc.persistenceError, error)
             }
