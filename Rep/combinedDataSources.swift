@@ -19,6 +19,19 @@ enum CombinedDataSource: Identifiable {
     case googlePageTitle(GooglePageTitle)
     case mcpNotes(McpNotes)
 
+    var pageID: String {
+        switch self {
+        case .notionContent(let page): return page.pageID
+        case .openaiChatContent(let chat): return chat.openaiId
+        case .repDesktopTranscription(let notes): return notes.userId
+        case .repMobileTranscription(let notes): return notes.userId
+        case .obsidianPageTitle(let page): return page.pageID
+        case .ankiPageTitle(let page): return page.pageID
+        case .googlePageTitle(let page): return page.pageID
+        case .mcpNotes(let notes): return notes.pageID
+        }
+    }
+
     
     var id: String {            //TODO: add support for anthropic, and other data sources
         switch self {

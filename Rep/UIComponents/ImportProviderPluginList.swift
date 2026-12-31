@@ -63,11 +63,12 @@ struct PluginListCard: View {
                                 .fontWeight(.semibold)
                                 .font(.system(size: 16))
                             
-                            Text("Connect and add your favorite notes\napp to import notes into Rep.")
+                            Text("Connect your favorite notes apps, then\ntap it to import your notes into Rep.")
                                 .font(.system(size: 14))
                                 .lineSpacing(1)
                                 .fontWeight(.medium)
                                 .opacity(0.50)
+                                .padding(.trailing)
                         }
                         .padding(.top)
                         
@@ -78,25 +79,25 @@ struct PluginListCard: View {
                     HStack(alignment: .bottom) {
                         Spacer()
                         NavigationLink(value: NavPathItem.pluginStore) {
-                            ZStack {
-                                Capsule()
-                                    .frame(width: 120, height: 35)
-                                    .foregroundStyle(Color.mmDark)
-                                    .opacity(0.2)
-                                
                                 HStack(spacing: 5) {
-                                    Text("Add Plugins")
-                                        .foregroundStyle(Color.mmDark)
+                                    Text("Add")
+                                        .foregroundStyle(Color.white)
                                         .font(.system(size: 14))
                                         .fontWeight(.medium)
                                     
-                                    Image(systemName: "powerplug.portrait")
-                                        .foregroundStyle(Color.mmDark)
+                                    Image(systemName: "plus")
+                                        .foregroundStyle(Color.white)
                                         .font(.system(size: 14))
-                                }.padding(.horizontal)
-                            }
+                                }.padding(.horizontal, 14)
+                                .padding(.vertical, 12)
+                                .background {
+                                    Capsule(style: .continuous)
+                                    .fill(.clear)
+                                    .glassEffect(.regular.tint(Color.blue).interactive(), in: Capsule(style: .continuous))
+                                }
                         }
-                        .padding(.trailing, 7)
+                        .buttonStyle(.plain)
+                        .padding(.trailing, 11)
                     }.padding(.bottom, 14)
                 }
                 .padding(.leading)
@@ -104,7 +105,7 @@ struct PluginListCard: View {
             .frame(maxWidth: .infinity)
             .aspectRatio(0.9, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .glassEffect(.regular, in: .rect(cornerRadius: 30))
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 30, style: .continuous)
                     .stroke(Color.mmDark.opacity(0.16), lineWidth: 1)

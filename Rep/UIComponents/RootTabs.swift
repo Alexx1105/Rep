@@ -16,7 +16,8 @@ struct RootTabs: View {
     @State private var showGeneratedChat: Bool = false
     @State private var showAudioTranscriptionView: Bool = false
     @State private var selectedTab: Int = 0
-    @State private var previousTab: Int = 0
+    @ScaledMetric(relativeTo: .body) private var transcriptionButtonHeight: CGFloat = 45
+    private let transcriptionButtonBottomPadding: CGFloat = 62
     
     @StateObject private var importManager = NotionDataManager.shared
     @StateObject private var chatGenerationManager = AIRequestManager.shared
@@ -32,32 +33,24 @@ struct RootTabs: View {
             ZStack {
                 TabView(selection: $selectedTab) {
                     Tab("Menu", systemImage: "list.bullet", value: 0) {
-                        MainMenu(isUserAuthed: $isUserAuthed, pageID: "pageID")
+                        MainMenu(
+                            isUserAuthed: $isUserAuthed,
+                            pageID: "pageID",
+                            bottomScrollInset: transcriptionScrollClearance + 80
+                        )
                     }
                     Tab("Settings", systemImage: "gear", value: 1) {
-                        SettingsView()
+                        SettingsView(bottomScrollInset: transcriptionScrollClearance)
                     }
                     Tab("Import", systemImage: "plus.app", value: 2) {
                         NotionImportPageView()
                     }
-                    
-                    if #available(iOS 27.0, *) {
-                        Tab("", systemImage: "waveform.circle.fill", value: 3, role: .prominent) {
-                            Color.clear
-                        }
-                    }
                 }
                 .tabBarMinimizeBehavior(.never)
-                .onChange(of: selectedTab) { _, newValue in
-                    if newValue == 3 {
-                        selectedTab = previousTab
-                        showAudioTranscriptionView = true
-                    } else {
-                        previousTab = newValue
+                .overlay(alignment: .bottom) {
+                    if #available(iOS 27.0, *) {
+                        transcriptionButton
                     }
-                }
-                .sheet(isPresented: $showAudioTranscriptionView) {
-                    VoiceTranscriptionView(idempotentKey: UUID())
                 }
                 .overlay(alignment: .top) {
                     if showImportToast {                                ///for notion imports
@@ -86,6 +79,9 @@ struct RootTabs: View {
                     PluginStoreView()
                 }
             }
+        }
+        .sheet(isPresented: $showAudioTranscriptionView) {
+            VoiceTranscriptionView(idempotentKey: UUID())
         }
         .overlay(alignment: .top) {
             if showPluginToast {
@@ -148,6 +144,38 @@ struct RootTabs: View {
                 await Toast.shared.callToastOnPageLoad($showImportToast)
             }
         }
+    }
+
+    @available(iOS 27.0, *)
+    private var transcriptionButton: some View {
+        Button {
+            showAudioTranscriptionView = true
+        } label: {
+            HStack(spacing: 10) {
+                Text("Start Transcription")
+                    .fontWeight(.medium)
+                    .foregroundStyle(Color.mmDark)
+                    .fontDesign(.rounded)
+
+                Image(systemName: "waveform")
+                    .font(.system(size: 16, weight: .semibold))
+            }
+            .padding(.horizontal, 18)
+            .frame(minHeight: transcriptionButtonHeight)
+            .contentShape(Capsule())
+            .glassEffect(.regular.interactive(), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Voice Transcription")
+        .padding(.horizontal, 16)
+        .padding(.bottom, transcriptionButtonBottomPadding)
+    }
+
+    private var transcriptionScrollClearance: CGFloat {
+        if #available(iOS 27.0, *) {
+            return transcriptionButtonHeight + 32
+        }
+        return 0
     }
 }
 

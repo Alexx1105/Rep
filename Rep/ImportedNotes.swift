@@ -38,10 +38,9 @@ struct ImportedNotes: View {
     
     
     private var bottomBlur: some View {
-        LinearGradient(gradient: Gradient(colors: [Color.mmBackground.opacity(0),
-                                                   Color.mmBackground.opacity(0.6),
-                                                   Color.mmBackground]),startPoint: .top, endPoint: .bottom)
-        .frame(height: 80)
+        LinearGradient(colors: [.clear, Color.mmBackground.opacity(0.85)],
+                       startPoint: .top, endPoint: .bottom)
+        .frame(height: 48)
         .allowsHitTesting(false)
     }
     
@@ -233,7 +232,7 @@ struct ImportedNotes: View {
                                 .compactMap { $0.userContentPage?.trimmingCharacters(in: .whitespacesAndNewlines) }
                                 .filter { !$0.isEmpty }
                                 .joined(separator: "\n\n")
-                            ScrollView {
+                            noteScrollView {
                                 Text(noteText)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.leading)
@@ -243,7 +242,6 @@ struct ImportedNotes: View {
                                     .tint(.white)
                                     .padding(.trailing)
                                     .padding(.top)
-                                Spacer().frame(height: 30)
                             }
                         }
                     case .obsidianPageTitle(_ ):
@@ -258,17 +256,9 @@ struct ImportedNotes: View {
                                 .map { $0.userContentPage.trimmingCharacters(in: .whitespacesAndNewlines) }
                                 .filter { !$0.isEmpty }
                                 .joined(separator: "\n\n")
-                            ScrollView {
-                                Text(noteText)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.leading)
-                                    .font(.system(size: 16)).lineSpacing(5)
-                                    .multilineTextAlignment(.leading)
-                                    .textSelection(.enabled)
-                                    .tint(.white)
-                                    .padding(.trailing)
-                                    .padding(.top)
-                                Spacer().frame(height: 30)
+                            noteScrollView {
+                                CustomNotesRenderingView(text: noteText, rendersMarkdown: true, usesLazyStack: true)
+                                    .padding(.horizontal, 16)
                             }
                         }
                     case .ankiPageTitle(_ ):
@@ -283,19 +273,18 @@ struct ImportedNotes: View {
                                 .map { $0.userContentPage.trimmingCharacters(in: .whitespacesAndNewlines) }
                                 .filter { !$0.isEmpty }
                                 .joined(separator: "\n\n")
-                            ScrollView {
-                                AINotesContentView(
+                            noteScrollView {
+                                CustomNotesRenderingView(
                                     text: noteText,
                                     rendersMarkdown: true,
                                     usesLazyStack: true,
                                     showsMarkdownLinkIcons: true,
                                     loadMarkdownImage: ankiImageLoader ?? { source in
-                                        AINotesContentView.loadAnkiImage(source, pageID: pageID)
+                                        CustomNotesRenderingView.loadAnkiImage(source, pageID: pageID)
                                     }
                                 )
                                 .tint(Color.intervalBlueLight)
                                 .padding(.horizontal, 16)
-                                Spacer().frame(height: 30)
                             }
                         }
                     case .googlePageTitle(_ ):
@@ -310,7 +299,7 @@ struct ImportedNotes: View {
                                 .map { $0.userContentPage.trimmingCharacters(in: .whitespacesAndNewlines) }
                                 .filter { !$0.isEmpty }
                                 .joined(separator: "\n\n")
-                            ScrollView {
+                            noteScrollView {
                                 Text(noteText)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.leading)
@@ -320,7 +309,6 @@ struct ImportedNotes: View {
                                     .tint(.white)
                                     .padding(.trailing)
                                     .padding(.top)
-                                Spacer().frame(height: 30)
                             }
                         }
                     case .openaiChatContent(let openaiChatContent):
@@ -332,10 +320,9 @@ struct ImportedNotes: View {
                                 }
                             }
                         } else {
-                            ScrollView {
-                                AINotesContentView(text: chatText, stripsLeadingBullets: true)
+                            noteScrollView {
+                                CustomNotesRenderingView(text: chatText, rendersMarkdown: true)
                                     .padding(.horizontal, 16)
-                                Spacer().frame(height: 30)
                             }
                         }
                     case .mcpNotes(let notes):
@@ -347,10 +334,9 @@ struct ImportedNotes: View {
                                 }
                             }
                         } else {
-                            ScrollView {
-                                AINotesContentView(text: noteText, rendersMarkdown: true)
+                            noteScrollView {
+                                CustomNotesRenderingView(text: noteText, rendersMarkdown: true)
                                     .padding(.horizontal, 16)
-                                Spacer().frame(height: 30)
                             }
                         }
                     case .repDesktopTranscription(let repDesktopTranscription):
@@ -363,12 +349,10 @@ struct ImportedNotes: View {
                                 }
                             }
                         } else {
-                            ScrollView {
+                            noteScrollView {
                                 if selectedTab == .notes {
-                                    AINotesContentView(text: noteText)
+                                    CustomNotesRenderingView(text: noteText, rendersMarkdown: true)
                                         .padding(.horizontal, 16)
-                                    Spacer().frame(height: 50)
-                                        .padding(.horizontal)
                                 }
                                 
                                 if selectedTab == .transcript {
@@ -383,7 +367,6 @@ struct ImportedNotes: View {
                                         .padding(.trailing)
                                         .padding(.top)
                                         .opacity(0.5)
-                                    Spacer().frame(height: 50)
                                 }
                             }
                         }
@@ -397,11 +380,10 @@ struct ImportedNotes: View {
                                 }
                             }
                         } else {
-                            ScrollView {
+                            noteScrollView {
                                 if selectedTab == .notes {
-                                    AINotesContentView(text: noteText)
+                                    CustomNotesRenderingView(text: noteText, rendersMarkdown: true)
                                         .padding(.horizontal, 16)
-                                    Spacer().frame(height: 50)
                                 }
                                 
                                 if selectedTab == .transcript {
@@ -416,7 +398,6 @@ struct ImportedNotes: View {
                                         .padding(.trailing)
                                         .padding(.top)
                                         .opacity(0.5)
-                                    Spacer().frame(height: 50)
                                 }
                             }
                         }
@@ -428,16 +409,23 @@ struct ImportedNotes: View {
                         bottomBlur
                     }
                     
-                    if titleSource.isRepTranscription {
-                        VStack {
-                            Spacer(minLength: 50)
-                            TranscriptionSummaryPicker(transcriptTab: $selectedTab)
-                            Spacer().frame(height: 25)
-                        }
-                    }
                 }
                 .fontWeight(.medium)
-                .ignoresSafeArea(edges: .bottom)
+                 .ignoresSafeArea(.container, edges: .bottom)
+            }
+            .overlay(alignment: .bottom) {
+                ZStack(alignment: .trailing) {
+                    if titleSource.isRepTranscription {
+                        TranscriptionSummaryPicker(transcriptTab: $selectedTab)
+                            .frame(maxWidth: .infinity)
+                    }
+
+                    DynamicNotesSettingsButton(dataSource: titleSource, labelSize: 45)
+                        .padding(.trailing, 12)
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.horizontal, 12)
+                .offset(y: 6)
             }
             .background(Color.mmBackground)
         }
@@ -462,6 +450,10 @@ struct ImportedNotes: View {
                 print("function call failure:", ErrorDesc.callsiteError, error)
             }
         }
+    }
+    private func noteScrollView<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        ScrollView(content: content)
+            .contentMargins(.bottom, 112, for: .scrollContent)
     }
 }
 

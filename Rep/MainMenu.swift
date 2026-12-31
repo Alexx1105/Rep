@@ -30,10 +30,12 @@ struct MainMenu: View {
     @Query var mcpNotes: [McpNotes]
     
     @AppStorage("desktop.pollingEnabled") private var isDesktopPollingEnabled = false
+    @AppStorage("walkthrough.completedActions") private var completedWalkthroughActions: WalkthroughAction = []
     
     @Binding var isUserAuthed: Bool
     
     var pageID: String
+    var bottomScrollInset: CGFloat = 80
     
     private var elementOpacityDark: Double { colorScheme == .dark ? 0.1 : 0.5 }
     private var textOpacity: Double { colorScheme == .dark ? 0.8 : 0.8 }
@@ -65,11 +67,13 @@ struct MainMenu: View {
         .frame(height: 80)
         .allowsHitTesting(false)
     }
+
     @State private var loading = false
     @State private var didLoad = false
     @State private var tabSlideOver = false
     @State private var deleteMultipleTabs = Set<String>()
     @State private var selectedCheckBox = false
+    @State private var scrollBackToTop = ScrollPosition(edge: .top)
     @State private var selectedFilterCategory: CategoryFilter = {
         let savedCategory = UserDefaults.standard.string(forKey: "selectedFilterCategory") ?? ""
         return CategoryFilter(rawValue: savedCategory) ?? .allNotes
@@ -78,7 +82,6 @@ struct MainMenu: View {
     @ObservedObject private var AutoSync = SyncController.shared
     
     private func delete(pageID: [String], mcpPageIDs: [String]) async throws {
-
         let _ = try await supabaseDBClient.from("push_tokens_dev").delete().in("page_id", values: pageID).execute()
         if !mcpPageIDs.isEmpty {
             try await SupabaseClientManager.updateMcpDeliveryStatus(pageID: mcpPageIDs)
@@ -115,6 +118,24 @@ struct MainMenu: View {
         pageTitles.map{ .notionContent($0)} + openaiChat.map {.openaiChatContent($0)} +
         repDesktopTranscriptions.map { .repDesktopTranscription($0)} + repMobileTranscriptions.map { .repMobileTranscription($0)} +
         obsidianPages.map { .obsidianPageTitle($0)} + ankiPages.map { .ankiPageTitle($0)} + googlePages.map { .googlePageTitle($0)} + mcpNotes.map { .mcpNotes($0)}
+    }
+
+    private var existingWalkthroughActions: WalkthroughAction {
+        var actions: WalkthroughAction = []
+        if !pageTitles.isEmpty || !obsidianPages.isEmpty || !ankiPages.isEmpty || !googlePages.isEmpty {
+            actions.insert(.importNote)
+        }
+        if openaiChat.contains(where: { !$0.content.isEmpty }) {
+            actions.insert(.generateChatNote)
+        }
+        if repMobileTranscriptions.contains(where: { !$0.fullNotes.isEmpty }) ||
+            repDesktopTranscriptions.contains(where: { !$0.fullNotes.isEmpty }) {
+            actions.insert(.generateTranscription)
+        }
+        if mcpNotes.contains(where: { !$0.content.isEmpty }) {
+            actions.insert(.receiveMcpNote)
+        }
+        return actions
     }
     
     private var filteredMainMenuSources: [CombinedDataSource] {
@@ -317,24 +338,7 @@ struct MainMenu: View {
             
             VStack {
                 ZStack {
-                    ScrollView {
-                        GlassEffectContainer(spacing: 0) {
-                            LazyVStack {
-                                Spacer()
-                                if mainMenuSources.isEmpty {
-                                    WalkthroughSuggestions()
-                                }
-                                ForEach(filteredMainMenuSources, id:\.id) { title in
-                                    HStack(spacing: 20) {
-                                        MainMenuDataSourceList(tabSlideOver: $tabSlideOver, deleteMultipleTabs: $deleteMultipleTabs, title: title)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    .frame(maxHeight: .infinity)
-                    .contentMargins(.top, 20, for: .scrollContent)
-                    .contentMargins(.bottom, 80, for: .scrollContent)
+                    notesScrollView
                     
                     VStack(spacing: 0) {
                         notesTopBlur
@@ -342,7 +346,8 @@ struct MainMenu: View {
                         notesBottomBlur
                     }
                 }
-                .padding([.horizontal, .bottom])
+                .padding(.horizontal)
+                .ignoresSafeArea(.container, edges: .bottom)
             }
             .foregroundStyle(Color.white.opacity(0.8))
             
@@ -355,6 +360,12 @@ struct MainMenu: View {
             }
         }
         .navigationBarBackButtonHidden()
+        .onChange(of: existingWalkthroughActions, initial: true) { _, actions in
+            let completed = completedWalkthroughActions.union(actions)
+            if completed != completedWalkthroughActions {
+                completedWalkthroughActions = completed
+            }
+        }
         .onChange(of: selectedFilterCategory) { _, category in
             UserDefaults.standard.set(category.rawValue, forKey: "selectedFilterCategory")
         }
@@ -403,6 +414,31 @@ struct MainMenu: View {
                 RepDesktopPoller.shared.startPollingNotes(context: context)
             }
         }
+    }
+
+    private var notesScrollView: some View {
+        let pendingActions = WalkthroughAction.all.subtracting(completedWalkthroughActions.union(existingWalkthroughActions))
+        return ScrollView {
+            GlassEffectContainer(spacing: 0) {
+                LazyVStack {
+                    Spacer()
+                    ForEach(filteredMainMenuSources, id: \.id) { title in
+                        HStack(spacing: 20) {
+                            MainMenuDataSourceList(tabSlideOver: $tabSlideOver, deleteMultipleTabs: $deleteMultipleTabs, title: title)
+                        }
+                    }
+                    if !pendingActions.isEmpty {
+                        WalkthroughSuggestions(pendingActions: pendingActions) {
+                            scrollBackToTop.scrollTo(edge: .top)
+                        }
+                    }
+                }
+            }
+        }
+        .scrollPosition($scrollBackToTop)
+        .frame(maxHeight: .infinity)
+        .contentMargins(.top, 20, for: .scrollContent)
+        .contentMargins(.bottom, bottomScrollInset, for: .scrollContent)
     }
 }
 

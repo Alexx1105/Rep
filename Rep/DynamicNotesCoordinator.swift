@@ -24,24 +24,7 @@ public final class DynamicNotesCoordinator: ObservableObject {
     
     let dataSource: CombinedDataSource
     var dataSourceId: String {
-        switch dataSource {
-        case .notionContent(let notionPage):
-            return notionPage.pageID
-        case .obsidianPageTitle(let obsidianPage):
-            return obsidianPage.pageID
-        case .ankiPageTitle(let ankiPage):
-            return ankiPage.pageID
-        case .googlePageTitle(let googlePage):
-            return googlePage.pageID
-        case .openaiChatContent(let openaiChat):
-            return openaiChat.openaiId
-        case .repDesktopTranscription(let desktopTranscription):
-            return desktopTranscription.userId
-        case .repMobileTranscription(let mobileTranscription):
-            return mobileTranscription.userId
-        case .mcpNotes(let notes):
-            return notes.pageID
-        }
+        dataSource.pageID
     }
     
     

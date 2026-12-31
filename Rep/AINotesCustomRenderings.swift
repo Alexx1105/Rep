@@ -8,7 +8,7 @@ import UIKit
 
 
 
-struct AINotesContentView: View {
+struct CustomNotesRenderingView: View {
     let text: String
     var rendersMarkdown = false
     var stripsLeadingBullets = false

@@ -136,7 +136,7 @@ struct ChatFlowTests {
         // simulator rendering is not an onscreen frame-rate measurement.
         for _ in 0..<3 {
             let start = Date.timeIntervalSinceReferenceDate
-            let renderer = ImageRenderer(content: AINotesContentView(text: text).frame(width: 350))
+            let renderer = ImageRenderer(content: CustomNotesRenderingView(text: text).frame(width: 350))
             renderer.scale = 1
             let rendered = try #require(renderer.uiImage)
             milliseconds.append((Date.timeIntervalSinceReferenceDate - start) * 1000)

@@ -26,25 +26,7 @@ struct MainMenuTab: View {
         VStack(alignment: .center) {
             HStack(spacing: 20) {
                 
-                Menu {
-                    Text("DynamicRep Settings")
-                        .fontWeight(.medium)
-                        .foregroundStyle(Color.white)
-                        .opacity(0.5)
-                    
-                    NavigationLink(destination: DynamicRepControlsView(pageID: userPageTitle?.pageID ?? obsidianPageTitle?.pageID ?? ankiPageTitle?.pageID ?? googlePageTitle?.pageID ?? openaiChatTitle?.openaiId ?? repDesktopAudioTitle?.userId ?? repMobileAudioTitle?.userId ?? mcpNotes?.pageID ?? "", dataSource: dataSource)) {
-                        Label("Live activities", systemImage: "clock.badge")
-                    }
-                    
-                    } label: {
-                        Image(systemName: "clock.arrow.2.circlepath")
-                            .foregroundStyle(Color.mmDark)
-                            .opacity(0.8)
-                            .frame(width: 30, height: 30)
-                    }
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-                    .controlSize(.small)
+                DynamicNotesSettingsButton(dataSource: dataSource)
                 
                 
                 HStack(spacing: 10) {
@@ -199,6 +181,33 @@ struct MainMenuTab: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 57)
+    }
+}
+
+struct DynamicNotesSettingsButton: View {
+    let dataSource: CombinedDataSource
+    var labelSize: CGFloat = 35
+
+    var body: some View {
+        Menu {
+            Text("DynamicRep Settings")
+                .fontWeight(.medium)
+                .foregroundStyle(Color.white)
+                .opacity(0.5)
+
+            NavigationLink(destination: DynamicRepControlsView(pageID: dataSource.pageID, dataSource: dataSource)) {
+                Label("Live activities", systemImage: "clock.badge")
+            }
+        } label: {
+            Image(systemName: "clock.arrow.2.circlepath")
+                .foregroundStyle(Color.mmDark)
+                .opacity(0.8)
+                .frame(width: labelSize, height: labelSize)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .controlSize(.small)
+        .accessibilityLabel("DynamicRep Settings")
     }
 }
 

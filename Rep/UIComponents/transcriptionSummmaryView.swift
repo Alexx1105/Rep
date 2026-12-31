@@ -49,7 +49,7 @@ struct transcriptionSummmaryView: View {
                             .softReveal(trigger: audioManager.finishedTranscript)
                         
                     case .notes:
-                        AINotesContentView(text: audioManager.summarizedNotes)
+                        CustomNotesRenderingView(text: audioManager.summarizedNotes, rendersMarkdown: true)
                             .padding(.horizontal, 16)
                             .foregroundStyle(Color.mmDark)
                             .softReveal(trigger: audioManager.summarizedNotes)

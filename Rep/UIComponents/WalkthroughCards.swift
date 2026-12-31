@@ -7,28 +7,60 @@
 import SwiftUI
 
 private let walkthroughCardTint = Color.gray.opacity(0.1)
+private let walkthroughCardBorder = Color.mmDark.opacity(0.12)
+
+struct WalkthroughAction: OptionSet {
+    let rawValue: Int
+    
+    static let importNote = Self(rawValue: 1 << 0)
+    static let generateChatNote = Self(rawValue: 1 << 1)
+    static let generateTranscription = Self(rawValue: 1 << 2)
+    static let receiveMcpNote = Self(rawValue: 1 << 4)
+    static let all: Self = [
+        .importNote, .generateChatNote, .generateTranscription, .receiveMcpNote
+    ]
+}
 
 struct WalkthroughSuggestions: View {
     @State private var walkthroughExpanded: Bool
+    private let pendingActions: WalkthroughAction
+    private let onCollapse: () -> Void
     
-    init(initiallyExpanded: Bool = false) {
+    init(
+        initiallyExpanded: Bool = true,
+        pendingActions: WalkthroughAction = .all,
+        onCollapse: @escaping () -> Void = {}
+    ) {
         _walkthroughExpanded = State(initialValue: initiallyExpanded)
+        self.pendingActions = pendingActions
+        self.onCollapse = onCollapse
     }
     
     var body: some View {
         VStack(spacing: 12) {
             if walkthroughExpanded {
-                importWalkthroughCard()
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-                aiChatWalkthroughCard()
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-                audioTranscriptionWalkthroughCard()
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                if pendingActions.contains(.importNote) {
+                    importWalkthroughCard()
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+                if pendingActions.contains(.receiveMcpNote) {
+                    ConnectChatGPTWalkthroughCard()
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+                if pendingActions.contains(.generateChatNote) {
+                    aiChatWalkthroughCard()
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+                if pendingActions.contains(.generateTranscription) {
+                    audioTranscriptionWalkthroughCard()
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
                 
                 Button {
                     withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
                         walkthroughExpanded = false
                     }
+                    onCollapse()
                 } label: {
                     Label("Show less", systemImage: "chevron.up")
                         .font(.system(size: 14, weight: .medium))
@@ -42,18 +74,12 @@ struct WalkthroughSuggestions: View {
                     }
                 } label: {
                     HStack(spacing: 14) {
-                        Image(systemName: "square.and.arrow.down")
-                            .font(.system(size: 26))
+                        ImportAppIconCluster()
+                            .accessibilityHidden(true)
                         
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text("Import Notes from the apps you already use")
-                                .font(.system(size: 16, weight: .semibold))
-                            Text("Review your notes or create with Rep AI")
-                                .font(.system(size: 14))
-                                .opacity(0.5)
-                        }
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Text("Ways to add notes")
+                            .font(.system(size: 16, weight: .semibold))
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         
                         Image(systemName: "chevron.down")
                             .font(.system(size: 12, weight: .semibold))
@@ -61,9 +87,12 @@ struct WalkthroughSuggestions: View {
                     .foregroundStyle(Color.mmDark)
                     .padding(20)
                     .background {
-                        RoundedRectangle(cornerRadius: 25)
-                            .fill(walkthroughCardTint)
-                            .background(Color.mmBackground, in: RoundedRectangle(cornerRadius: 25))
+                        let shape = RoundedRectangle(cornerRadius: 25)
+                        shape.fill(walkthroughCardTint)
+                            .background(Color.mmBackground, in: shape)
+                            .overlay {
+                                shape.strokeBorder(walkthroughCardBorder, lineWidth: 1)
+                            }
                     }
                     .background {
                         RoundedRectangle(cornerRadius: 25)
@@ -76,7 +105,7 @@ struct WalkthroughSuggestions: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Explore ways to add notes")
-                .accessibilityHint("Expands the import, Rep AI, and recording guides")
+                .accessibilityHint("Shows the remaining guides")
                 .transition(.opacity)
             }
         }
@@ -151,7 +180,7 @@ struct aiChatWalkthroughCard: View {
 
 struct audioTranscriptionWalkthroughCard: View {
     @State private var showAudioTranscription = false
-
+    
     var body: some View {
         WalkthroughCard(
             title: "Record once. Review all day",
@@ -175,6 +204,28 @@ struct audioTranscriptionWalkthroughCard: View {
 }
 
 
+private struct ConnectChatGPTWalkthroughCard: View {
+    private let pluginListingURL: URL = URL(string: "https://chatgpt.com/plugins/plugin_asdk_app_6b159d2aaa9c819183b3845e102f5ea6")!
+    
+    var body: some View {
+        WalkthroughCard(
+            title: "Connect Rep to ChatGPT",
+            description: "Open the Rep plugin in ChatGPT and tap Connect. Then ask ChatGPT to turn your notes or conversations into flashcards and send them straight to Rep. You can adjust your review schedule right from the chat."
+        ) {
+            Image("openaiLogo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
+        } action: {
+            Link(destination: pluginListingURL) {
+                WalkthroughActionLabel(title: "Open Rep in ChatGPT")
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
 private struct WalkthroughCard<Icon: View, Action: View>: View {
     let title: String
     let description: String
@@ -197,22 +248,25 @@ private struct WalkthroughCard<Icon: View, Action: View>: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     icon
                 }
-
+                
                 Text(description)
                     .font(.system(size: 16, weight: .medium))
                     .lineSpacing(1)
                     .opacity(0.5)
                     .fixedSize(horizontal: false, vertical: true)
             }
-
+            
             action
         }
         .foregroundStyle(Color.mmDark)
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 25)
-                .fill(walkthroughCardTint)
+            let shape = RoundedRectangle(cornerRadius: 25)
+            shape.fill(walkthroughCardTint)
+                .overlay {
+                    shape.strokeBorder(walkthroughCardBorder, lineWidth: 1)
+                }
         }
     }
 }

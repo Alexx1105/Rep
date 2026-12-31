@@ -77,35 +77,7 @@ struct ChatView: View {
                         Spacer(minLength: 65)
                         
                         ForEach(Chat.shared.responseMessage, id: \.id) { response in
-                            let lines: [String] = response.text.components(separatedBy: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-                            
-                            VStack(alignment: .leading, spacing: 20) {
-                                ForEach(Array(lines.enumerated()), id: \.offset) { index, textLine in
-                                    if index == 0 {
-                                        Text(textLine).fontWeight(.bold)
-                                            .padding(.vertical, 6)
-                                        
-                                    } else {
-                                        if !textLine.trimmingCharacters(in: .whitespaces).isEmpty {
-                                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                                Circle().frame(width: 8, height: 8).foregroundStyle(Color.mmDark)
-                                                
-                                                Text(textLine)
-                                            }
-                                            .transition(.opacity)
-                                        }
-                                    }
-                                }
-                            }
-                            .animation(.easeOut(duration: 0.2), value: lines.count)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 4)
-                            .padding(.vertical)
-                            .font(.system(size: 16)).lineSpacing(5).fontWeight(.medium).fontDesign(.rounded)
-                            .listRowBackground(Color.mmBackground)
-                            .lineLimit(nil)
-                            .textSelection(.enabled)
-                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+                            CustomNotesRenderingView(text: response.text, rendersMarkdown: true, usesLazyStack: true)
                         }
                         
                         if isShimmerTextVisible {

@@ -29,6 +29,8 @@ struct SettingsView: View {
     @State private var isPopoverPresented: Bool = false
     @State private var billingPlanTab: PaymentPricingCoordinator.BillingInterval = .monthly
     
+    var bottomScrollInset: CGFloat = 0
+    let helpUrl: URL = URL(string: "https://www.kimchilabs.dev/mcp")!
     
     var body: some View {
         
@@ -63,7 +65,6 @@ struct SettingsView: View {
                         VStack(alignment: .leading) {
                             Spacer(minLength: 20)
                             HStack(alignment: .top) {
-                                
                                 NavigationLink(destination: TOSPage()) {
                                     HStack(spacing: 5) {
                                         Text("Terms Of Use ")
@@ -200,6 +201,20 @@ struct SettingsView: View {
                                     .fontWeight(.medium)
                                     .opacity(0.50)
                                     .padding(.horizontal)
+                                
+                                Link(destination: helpUrl) {
+                                    HStack(spacing: 5) {
+                                        Text("How It Works ")
+                                        
+                                        Image(systemName: "arrow.up.right.circle")
+                                    }
+                                    .font(.system(size: 14))
+                                    .fontWeight(.medium)
+                                    .foregroundStyle(Color.mmDark)
+                                }
+                                .buttonStyle(.borderless)
+                                .padding(.leading)
+                                .padding(.top, 2)
                             }
                             .padding(.vertical, 8)
                             
@@ -250,7 +265,9 @@ struct SettingsView: View {
                                 .padding(.top)
                             
                         }.padding(.top)
-                    }.padding(.top)
+                    }
+                    .padding(.top)
+                    .padding(.bottom, bottomScrollInset)
                 }
                 
                 LinearGradient(gradient: Gradient(stops: [.init(color: Color.mmBackground.opacity(0.95), location: 0.02),

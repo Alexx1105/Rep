@@ -14,21 +14,27 @@ public struct VoiceTranscriptionView: View {
     @State private var dynamicBoxHieght: CGFloat = 0
     @State private var isSummarizing: Bool = false
     @State private var isStartingAudioStream: Bool = false
+    @State private var hasStoppedRecording = false
     @State var transcriptionStartedAt = Date()
     @State var isMoreCreditsNeeded: Bool = false
     @State private var idempotentKey: UUID
     
-    private var transcriptionPlaceholder: String = "Transcript will turn into Live Activity\n powered review notes."
     private var transcriptNotesGenerating: String = "Generating notes... "
     
     public init(idempotentKey: UUID) {
         self.idempotentKey = idempotentKey
     }
     
+    private var showsRecordingIntro: Bool {
+        !hasStoppedRecording && !isStartingAudioStream && !audioManager.isTranscribing &&
+            !audioManager.isSummarizing && !audioManager.isTranscriptFinished
+    }
+
     private var transcriptionBoxHeight: CGFloat {
         let verticalPadding: CGFloat = 50
         let minHeight: CGFloat = 50
         let maxHeight: CGFloat = 250
+
         
         guard audioManager.isTranscribing && !audioManager.isSummarizing && !audioManager.liveTranscription.isEmpty else { return minHeight }
         return min(max(dynamicBoxHieght, verticalPadding + minHeight), maxHeight)
@@ -76,6 +82,78 @@ public struct VoiceTranscriptionView: View {
     
     let transcriptionLiveActivity = LocalLiveActivityManager.shared
     
+    private var recordingIntro: some View {
+        VStack(spacing: 10) {
+            Text("Record once. Review all day.")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(Color.mmDark)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, 32)
+
+            Text("Record a lecture or meeting. Highlights become Live Activity flashcards you can gradually review on your Lock Screen throughout the day.")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 50)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var transcriptBox: some View {
+        let shape = RoundedRectangle(cornerRadius: 15)
+        return ZStack {
+            RoundedRectangle(cornerRadius: 15).fill(Color.clear).glassEffect(.regular, in: .rect(cornerRadius: 15))
+
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading) {
+                        if audioManager.isSummarizing {
+                            ShimmerText(text: transcriptNotesGenerating)
+                                .padding(.top)
+                                .font(.system(size: 14, weight: .regular, design: .rounded))
+                        }
+
+                        if audioManager.isTranscribing {
+                            TranscriptionView(transcription: audioManager.liveTranscription)
+                                .animation(.easeOut(duration: 0.10), value: audioManager.liveTranscription)
+                            Spacer(minLength: 10)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                    .onChange(of: audioManager.liveTranscription) { _,_ in
+                        proxy.scrollTo("typing-caret", anchor: .bottom)
+                    }
+
+                    Color.clear.frame(height: 1).id("typing-caret")
+
+                }.scrollDisabled(!audioManager.isTranscribing || audioManager.liveTranscription.isEmpty)
+            }.id(audioManager.isTranscribing)
+
+
+            LinearGradient(gradient: Gradient(stops: [.init(color: Color.mmBackground.opacity(0.95), location: 0.02),
+                                                      .init(color: Color.mmBackground.opacity(0.80), location: 0.03),
+                                                      .init(color: Color.mmBackground.opacity(0.50), location: 0.05),
+                                                      .init(color: Color.mmBackground.opacity(0.30), location: 0.10),]), startPoint: .top, endPoint: .bottom)
+            .frame(maxWidth: .infinity, maxHeight: transcriptionBoxHeight).clipShape(shape)
+            .allowsHitTesting(false)
+
+
+            LinearGradient(gradient: Gradient(stops: [.init(color: Color.mmBackground.opacity(0.95), location: 0.00),
+                                                      .init(color: Color.mmBackground.opacity(0.80), location: 0.03),
+                                                      .init(color: Color.mmBackground.opacity(0.50), location: 0.10),
+                                                      .init(color: Color.mmBackground.opacity(0.30), location: 0.15),]), startPoint: .bottom, endPoint: .top)
+            .frame(maxWidth: .infinity, maxHeight: transcriptionBoxHeight).clipShape(shape)
+            .allowsHitTesting(false)
+
+        }.frame(height: transcriptionBoxHeight)
+            .onPreferenceChange(HeightPreferenceKey.self) { height in
+                dynamicBoxHieght = height
+            }
+            .animation(.easeOut(duration: 0.5), value: transcriptionBoxHeight)
+            //.padding(.horizontal)
+    }
+
     public var body: some View {
         ZStack {
             VStack {
@@ -134,69 +212,12 @@ public struct VoiceTranscriptionView: View {
                     .padding(.top)
                 
                 VStack {
-                    let shape = RoundedRectangle(cornerRadius: 15)
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 15).fill(Color.clear).glassEffect(.regular, in: .rect(cornerRadius: 15))
-                        
-                        ScrollViewReader { proxy in
-                            ScrollView {
-                                VStack(alignment: .leading) {
-                                    
-                                    HStack {
-                                        if audioManager.isSummarizing {
-                                            ShimmerText(text: transcriptNotesGenerating).padding(.top)
-                                                .font(.system(size: 14, weight: .regular, design: .rounded))
-                                            Spacer(minLength: 30)
-                                            
-                                        } else if !audioManager.isTranscribing {
-                                            Text(transcriptionPlaceholder).padding(.top, 10)
-                                                .font(.system(size: 12, weight: .regular, design: .rounded))
-                                        }
-                                        Spacer(minLength: 30)
-                                    }
-                                    
-                                    
-                                    if audioManager.isTranscribing {
-                                        TranscriptionView(transcription: audioManager.liveTranscription)
-                                            .animation(.easeOut(duration: 0.10), value: audioManager.liveTranscription)
-                                        Spacer(minLength: 10)
-                                        
-                                    }
-                                }
-                                .frame(maxWidth: .infinity)
-                                .padding(.horizontal)
-                                .onChange(of: audioManager.liveTranscription) { _,_ in
-                                    proxy.scrollTo("typing-caret", anchor: .bottom)
-                                }
-                                
-                                Color.clear.frame(height: 1).id("typing-caret")
-                                
-                            }.scrollDisabled(!audioManager.isTranscribing || audioManager.liveTranscription.isEmpty)
-                        }.id(audioManager.isTranscribing)
-                        
-                        
-                        LinearGradient(gradient: Gradient(stops: [.init(color: Color.mmBackground.opacity(0.95), location: 0.02),
-                                                                  .init(color: Color.mmBackground.opacity(0.80), location: 0.03),
-                                                                  .init(color: Color.mmBackground.opacity(0.50), location: 0.05),
-                                                                  .init(color: Color.mmBackground.opacity(0.30), location: 0.10),]), startPoint: .top, endPoint: .bottom)
-                        .frame(maxWidth: .infinity, maxHeight: transcriptionBoxHeight).clipShape(shape)
-                        .allowsHitTesting(false)
-                        
-                        
-                        LinearGradient(gradient: Gradient(stops: [.init(color: Color.mmBackground.opacity(0.95), location: 0.00),
-                                                                  .init(color: Color.mmBackground.opacity(0.80), location: 0.03),
-                                                                  .init(color: Color.mmBackground.opacity(0.50), location: 0.10),
-                                                                  .init(color: Color.mmBackground.opacity(0.30), location: 0.15),]), startPoint: .bottom, endPoint: .top)
-                        .frame(maxWidth: .infinity, maxHeight: transcriptionBoxHeight).clipShape(shape)
-                        .allowsHitTesting(false)
-                        
-                    }.frame(height: transcriptionBoxHeight)
-                        .onPreferenceChange(HeightPreferenceKey.self) { height in
-                            dynamicBoxHieght = height
-                        }
-                        .animation(.easeOut(duration: 0.5), value: transcriptionBoxHeight)
-                        .padding(.horizontal)
-                    Spacer(minLength: 15)
+                    if showsRecordingIntro {
+                        recordingIntro
+                    } else {
+                        transcriptBox
+                        Spacer(minLength: 15)
+                    }
                     
                     HStack(spacing: 3) {
                         ForEach(0..<5) { wave in
@@ -230,6 +251,9 @@ public struct VoiceTranscriptionView: View {
                         }
                         
                         Button {
+                            if audioManager.isTranscribing {
+                                hasStoppedRecording = true
+                            }
                             isStartingAudioStream = !audioManager.isTranscribing
                             audioManager.isTranscribing.toggle()
                             Task {
